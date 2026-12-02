@@ -1,0 +1,42 @@
+# Gradle & Android Build Outputs
+.gradle/
+build/
+app/build/
+*/build/
+captures/
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+
+# Local machine SDK/keystore configuration (never commit or ship in ZIP)
+local.properties
+*.jks
+*.keystore
+
+# IDE & Editor Files (Android Studio / IntelliJ / Google Antigravity / VS Code)
+.idea/
+*.iml
+.cxx/
+.externalNativeBuild/
+.kotlin/
+.vscode/
+
+# Gradle Wrapper JAR must remain tracked
+!gradle/wrapper/gradle-wrapper.jar
+
+# OS & Logs
+.DS_Store
+Thumbs.db
+*.log
+*.hprof
+
+# Web preview & packaging artifacts
+node_modules/
+dist/
+coverage/
+.playwright-cli/
+.env*
+!.env.example
+ShreeCast_Android_Complete_Project.zip

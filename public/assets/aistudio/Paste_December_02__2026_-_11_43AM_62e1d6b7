@@ -1,0 +1,1214 @@
+# PROJECT: ShreeCast – Premium Local Media Casting Android App
+
+Act as a Senior Android Architect, Kotlin Developer, Jetpack Compose UI/UX Designer, DLNA/UPnP Engineer, Network Engineer, QA Automation Engineer, and Android Performance Specialist.
+
+Your task is to DESIGN, DEVELOP, DEBUG, AND DELIVER a complete, functional, production-quality native Android application named **ShreeCast**.
+
+Do not create just a UI prototype, static demo, or collection of disconnected screens. Build a real Android application with working navigation, local media selection, WiFi device discovery, TV connection, media streaming, playback controls, and error recovery.
+
+The application must be beginner-friendly to maintain, modular, stable, responsive, and easy to build in Android Studio.
+
+==================================================
+1. APP OVERVIEW
+==================================================
+
+App Name: ShreeCast
+
+Platform: Native Android
+
+Programming Language: Kotlin
+
+UI Framework: Jetpack Compose + Material 3
+
+Architecture: MVVM + Clean Architecture principles
+
+Minimum Android Version: Android 8.0 (API 26)
+
+Target SDK: Latest stable SDK supported by the build environment. Handle all platform-specific permissions correctly.
+
+Primary Purpose:
+
+ShreeCast allows users to select their own locally stored videos and photos from an Android phone and display them on a DLNA/UPnP-compatible Smart TV connected to the same local WiFi network.
+
+Core concept:
+
+PHONE → SAME WIFI NETWORK → SMART TV
+
+The application must work locally without:
+- User registration
+- Login
+- Cloud storage
+- Backend server
+- Subscription
+- Internet dependency for local casting
+- Third-party accounts
+
+Internet should not be required for local device discovery or local media playback.
+
+IMPORTANT: Do not claim that all Smart TVs support DLNA. Support only compatible devices and show a helpful explanation when a TV is unsupported.
+
+==================================================
+2. DESIGN REFERENCE – FOLLOW STRICTLY
+==================================================
+
+Use the provided three-screen ShreeCast UI reference image as the primary visual reference.
+
+The reference contains:
+
+SCREEN 1: Connect Device
+SCREEN 2: ShreeCast Home
+SCREEN 3: Remote Control
+
+Preserve the overall visual language and improve its usability.
+
+Design style:
+- Premium and modern.
+- Minimal and clean.
+- iOS-inspired visual presentation adapted to native Android.
+- Smooth transitions.
+- Generous white space.
+- Rounded cards.
+- Soft shadows.
+- Crisp icons.
+- Clear typography.
+- Consistent margins and alignment.
+
+Brand color palette:
+
+Primary Blue: #1A237E
+Secondary Blue: #2962FF
+Accent Teal: #00BFA5
+Background: #F7F8FC
+Surface: #FFFFFF
+Primary Text: #151B35
+Secondary Text: #737B91
+Success: #00BFA5
+Warning: #FFB020
+Error: #E53935
+Border: #E7EAF2
+
+UI specifications:
+- Card corner radius: 16dp.
+- Button corner radius: 14dp.
+- Screen horizontal padding: 20dp.
+- Main headings: 22–26sp.
+- Body text: 14–16sp.
+- Supporting text: 12–13sp.
+- Minimum touch target: 48dp.
+- Use Material Symbols or Material Icons.
+- Use Inter or a suitable modern sans-serif font.
+- Support different screen sizes.
+- Support Android system navigation and status bars.
+- Avoid horizontal overflow and clipped content.
+
+Use subtle blue/teal accents. Do not use excessive gradients, excessive animations, or unnecessary decorative elements.
+
+All buttons must have real functionality.
+
+==================================================
+3. SCREEN 1 – CONNECT DEVICE
+==================================================
+
+Create a dedicated Connect Device screen.
+
+Header:
+- Title: Connect Device
+- Help icon at top right.
+- Back navigation when appropriate.
+
+Main illustration:
+- Simple smartphone-to-TV connection illustration.
+- WiFi/cast symbol between phone and TV.
+
+Heading:
+"Connect your TV"
+
+Description:
+"Select your device below and make sure it is connected to the same WiFi network as your phone."
+
+Device discovery card:
+
+Heading: Available Devices
+
+Display discovered TVs in a scrollable list.
+
+Each device item should show:
+- TV icon.
+- Device name.
+- Manufacturer/model when available.
+- Connection status.
+- Selection indicator.
+
+Example:
+[TV] Samsung Smart TV
+[TV] LG WebOS TV
+[TV] Android TV
+
+Requirements:
+- Allow only one selected device at a time.
+- Highlight selected device.
+- Show signal strength only if meaningful data is available; otherwise omit it.
+- Handle duplicate device advertisements.
+- Display scanning progress.
+- Display an empty state when no TV is found.
+
+Buttons:
+1. Continue
+2. Web Browser Cast – only if a real compatible feature is implemented; otherwise omit or label as coming later.
+3. Connect Later
+
+Continue must remain disabled until a compatible device is selected.
+
+On Continue:
+- Validate selected device.
+- Connect to the device.
+- Verify required DLNA services.
+- Show connection progress.
+- Navigate to Home after successful connection.
+
+Do not mark a TV connected simply because it appears in discovery results.
+
+==================================================
+4. SCREEN 2 – HOME DASHBOARD
+==================================================
+
+This is the primary application screen.
+
+Header:
+- ShreeCast logo with cast icon.
+- App name: ShreeCast.
+- Cast/device status icon.
+- Settings icon.
+
+Connection status card:
+
+When disconnected:
+"No Device Connection"
+"Tap to Connect"
+
+Show a Connect button.
+
+When connected:
+"Connected to [TV Name]"
+Show a teal connected indicator.
+
+Primary feature cards:
+
+A. Mirroring
+Only display this feature if actual screen mirroring is implemented through a supported Android API and compatible TV receiver. Do not confuse DLNA media casting with screen mirroring.
+
+B. Photos
+Open the Android photo picker and allow selecting local images.
+
+C. Cast File Media
+
+Show three clear media options:
+
+- Video
+- Photo
+- Audio (optional; implement only if fully supported)
+
+Video:
+- Open video picker.
+- Display local videos.
+- Show thumbnails.
+- Show file name and duration.
+- Allow selection.
+
+Photo:
+- Open photo picker.
+- Display local photos.
+- Allow selection.
+- Support casting one image and sequential slideshow where supported.
+
+Audio:
+- Only implement if the selected TV exposes compatible audio playback support.
+
+D. Cast Web
+
+Do not implement arbitrary website casting or copyrighted streaming service extraction in this version.
+
+YouTube, Netflix, Disney+, Prime Video, and other protected services must not be intercepted, downloaded, or bypass DRM.
+
+Do not show fake buttons that imply unsupported capabilities.
+
+Bottom navigation:
+
+- Home
+- Remote
+- Settings
+- Premium (omit payment functionality; preferably omit this tab entirely in the free offline MVP).
+
+Navigation must work correctly and preserve relevant state.
+
+==================================================
+5. SCREEN 3 – REMOTE CONTROL
+==================================================
+
+Create a premium TV Remote interface based on the reference image.
+
+Header:
+- Back arrow.
+- Title: Remote.
+- Connected TV indicator.
+- Optional premium icon only if a real premium feature exists.
+
+Remote layout:
+
+Top controls:
+- Power.
+- Navigation mode.
+- Additional controls.
+
+Media controls:
+- Previous.
+- Rewind.
+- Play/Pause.
+- Forward.
+- Channel up/down.
+- Volume up/down.
+- Mute.
+- Back.
+- Home.
+- OK.
+
+Directional navigation:
+- Up.
+- Down.
+- Left.
+- Right.
+- Center OK button.
+
+Optional:
+- Microphone.
+- Keyboard input.
+- Settings.
+
+IMPORTANT TECHNICAL LIMITATION:
+
+A DLNA renderer does not necessarily support television remote commands, channel switching, power control, or directional navigation.
+
+Implement only commands supported by the discovered TV protocol.
+
+Do not fake remote control functionality.
+
+For a TV that supports DLNA media controls only:
+- Play/Pause.
+- Stop.
+- Seek.
+- Volume/Mute only if the renderer exposes RenderingControl.
+
+For unsupported remote commands:
+- Disable the button.
+- Show a short explanation.
+
+Never send undocumented commands or pretend the TV received them.
+
+==================================================
+6. LOCAL MEDIA PICKER
+==================================================
+
+Use Android Photo Picker wherever possible.
+
+Use ActivityResultContracts.PickVisualMedia and PickMultipleVisualMedia as appropriate.
+
+Support:
+- MP4
+- MKV only if supported by the target renderer and stream configuration
+- MOV only if supported
+- AVI only if supported
+- JPEG/JPG
+- PNG
+- WEBP
+- Other formats only after compatibility validation.
+
+Never assume that the phone's ability to decode a file means the TV can decode it.
+
+Display:
+- File thumbnail.
+- File name.
+- File size.
+- Duration for video.
+- File type.
+- Resolution when available.
+
+Handle:
+- User cancels selection.
+- Empty file.
+- File deleted after selection.
+- Invalid URI.
+- Expired URI permission.
+- File read failure.
+- Unsupported MIME type.
+- Large files.
+- Corrupt media.
+- Missing metadata.
+
+Do not load entire large video files into memory.
+
+Use ContentResolver and streaming InputStreams.
+
+Persist URI permissions only where supported and required.
+
+Do not request broad storage permissions unnecessarily.
+
+For Android 8–12, use appropriate backward-compatible picker/storage handling. Prefer the system picker to avoid broad storage access.
+
+==================================================
+7. DLNA / UPNP DEVICE DISCOVERY
+==================================================
+
+This is the most important technical component.
+
+Use a real UPnP/DLNA control point implementation.
+
+Preferred library:
+jUPnP, provided its current version and Android dependencies are compatible with the selected Kotlin, AGP, Gradle, and SDK versions.
+
+Do not blindly copy old Cling tutorials or outdated dependency versions.
+
+Before implementation:
+1. Verify the library version.
+2. Verify Android compatibility.
+3. Verify transitive dependencies.
+4. Verify Jetty dependencies if required.
+5. Verify Java/Kotlin compatibility.
+6. Ensure no duplicate SLF4J bindings.
+7. Document any dependency limitations.
+
+Use SSDP discovery.
+
+Search for compatible UPnP MediaRenderer devices.
+
+Relevant services:
+- AVTransport
+- RenderingControl
+- ConnectionManager
+
+Device discovery must:
+- Scan asynchronously.
+- Use a configurable timeout.
+- Handle multiple responses.
+- Prevent duplicate devices.
+- Resolve device descriptions.
+- Validate service availability.
+- Track device availability.
+- Handle devices disappearing.
+- Support manual rescan.
+- Cancel scanning when appropriate.
+- Recover after WiFi changes.
+
+Device model should contain:
+- Device UDN.
+- Friendly name.
+- Manufacturer.
+- Model name.
+- IP address.
+- Service URLs.
+- Supported capabilities.
+- Last seen timestamp.
+- Connection status.
+
+Do not use fake sample devices in production UI.
+
+If no compatible devices are found, display a proper empty state.
+
+IMPORTANT:
+Discovery success does not guarantee playback compatibility.
+
+Validate AVTransport and required media services before enabling casting.
+
+==================================================
+8. LOCAL HTTP MEDIA SERVER – CRITICAL
+==================================================
+
+Implement a lightweight, secure, temporary HTTP media server on the Android device.
+
+Reason:
+DLNA TVs generally retrieve media using a URL accessible on the same LAN.
+
+Expected workflow:
+
+1. User selects local video/photo.
+2. App starts a temporary HTTP media server.
+3. Server obtains an appropriate LAN interface/IP.
+4. App creates a temporary media URL.
+5. App sends this URL to the TV through AVTransport.
+6. TV requests the media from the Android device.
+7. Android streams the media to the TV.
+
+Requirements:
+
+- Use a reliable embedded HTTP server.
+- Bind only to the appropriate WiFi/LAN interface where feasible.
+- Never expose media to the public internet.
+- Use an unpredictable temporary media token.
+- Keep the server active while casting.
+- Stop the server when casting ends.
+- Handle port conflicts.
+- Handle network interface changes.
+- Avoid binding to localhost only.
+- Avoid using an incorrect VPN/cellular IP.
+- Validate TV reachability.
+- Implement HTTP GET.
+- Implement HTTP HEAD where useful.
+- Implement byte-range requests (HTTP 206 Partial Content).
+- Return correct Content-Type.
+- Return correct Content-Length.
+- Return Accept-Ranges: bytes.
+- Support seeking through Range requests.
+- Stream using bounded buffers.
+- Handle multiple range requests safely.
+- Handle client disconnects.
+- Handle slow clients.
+- Handle interrupted connections.
+- Avoid loading the complete file into RAM.
+
+For very large media files, streaming must remain memory-efficient.
+
+Security:
+- Allow only the selected media resource.
+- Use random, temporary tokens.
+- Do not allow arbitrary filesystem paths.
+- Validate requested resources.
+- Do not expose directory listings.
+- Close server sockets and streams reliably.
+- Stop the server after Stop Casting or session timeout.
+
+Do not use a server that only works through localhost. The TV must be able to access the URL over the local network.
+
+==================================================
+9. MEDIA CASTING ENGINE
+==================================================
+
+Implement a dedicated CastManager.
+
+Required functionality:
+
+- Set AVTransport URI.
+- Play.
+- Pause.
+- Stop.
+- Seek.
+- Get transport information.
+- Get media information.
+- Get playback position.
+- Get duration.
+- Get supported volume controls.
+
+Correct sequence:
+
+1. Validate selected device.
+2. Validate media.
+3. Start HTTP server.
+4. Generate accessible media URL.
+5. Send SetAVTransportURI.
+6. Wait for a successful response.
+7. Send Play.
+8. Observe actual renderer state.
+9. Update the UI.
+10. Handle errors.
+
+Do not mark playback successful before the renderer confirms a successful command and its state is observed where possible.
+
+Handle:
+- AVTransport unavailable.
+- Unsupported MIME type.
+- Unsupported codec.
+- HTTP connection refused.
+- HTTP 404.
+- HTTP 416.
+- TV rejects URI.
+- Play command failure.
+- Pause command failure.
+- Seek unsupported.
+- TV disconnects during playback.
+- Phone changes network.
+- Media server unexpectedly stops.
+- Playback state becomes unknown.
+
+Support one active casting session at a time.
+
+Starting a new session must cleanly stop the previous session.
+
+==================================================
+10. WIFI AND ANDROID PERMISSIONS
+==================================================
+
+Implement permissions carefully and only when necessary.
+
+Base manifest permissions may include:
+
+- INTERNET
+- ACCESS_NETWORK_STATE
+- ACCESS_WIFI_STATE
+- CHANGE_WIFI_MULTICAST_STATE
+- WAKE_LOCK (only where justified)
+
+Use the appropriate multicast handling for supported Android versions.
+
+MulticastLock:
+- Acquire only when required for discovery.
+- Use reference counting carefully.
+- Release in finally blocks or lifecycle cleanup.
+- Never hold it indefinitely.
+
+Android local network permissions:
+- Implement version-aware local-network permission handling.
+- Account for Android 16 compatibility testing.
+- For apps targeting Android 17/API 37 or later, follow the current ACCESS_LOCAL_NETWORK runtime permission requirements or supported service-picker alternative.
+- Never assume local-network access will always be automatically granted.
+
+Do not request:
+- READ_EXTERNAL_STORAGE unnecessarily.
+- MANAGE_EXTERNAL_STORAGE.
+- Location permission without a genuine technical requirement.
+- Camera.
+- Microphone unless a real microphone feature is implemented.
+- Contacts.
+- Phone state.
+
+Use Android Photo Picker for local media wherever possible.
+
+Display a clear permission explanation before requesting sensitive permissions.
+
+If permission is denied:
+- Do not crash.
+- Show a clear explanation.
+- Provide a retry action.
+- Provide an appropriate Settings shortcut if permanently denied.
+
+==================================================
+11. CONNECTION AND NETWORK RELIABILITY
+==================================================
+
+Implement a NetworkMonitor.
+
+Observe:
+- WiFi availability.
+- Network capability.
+- Active network changes.
+- WiFi disconnection.
+- IP changes.
+- VPN availability.
+- Network switching.
+- Internet availability separately from local network availability.
+
+Do not require internet validation for local casting.
+
+Do not assume that a WiFi connection means the TV is reachable.
+
+Handle:
+- Phone connected to mobile data.
+- Phone connected to VPN.
+- TV on guest WiFi.
+- AP/client isolation.
+- Different subnets.
+- Router multicast filtering.
+- WiFi extender network isolation.
+- 2.4 GHz / 5 GHz band differences.
+- Dynamic IP changes.
+- Network unavailable.
+
+If the phone and TV cannot communicate, show actionable troubleshooting guidance.
+
+Never perform aggressive continuous network scanning.
+
+Use bounded retries and exponential backoff.
+
+==================================================
+12. APP STATE MANAGEMENT
+==================================================
+
+Use MVVM.
+
+Use:
+- StateFlow.
+- MutableStateFlow.
+- viewModelScope.
+- Kotlin Coroutines.
+- Sealed UI states.
+- Repository pattern.
+- Dependency injection only if it adds real value.
+
+Create explicit application states:
+
+Disconnected
+CheckingPermissions
+Scanning
+DevicesFound
+NoDevicesFound
+Connecting
+Connected
+MediaSelected
+PreparingMediaServer
+SendingMedia
+Casting
+Paused
+Stopping
+ConnectionLost
+Error
+
+Never represent the same state with multiple conflicting Boolean variables.
+
+The UI must react to StateFlow.
+
+Avoid blocking the Main Thread.
+
+Perform:
+- Network requests on IO dispatcher.
+- File operations on IO dispatcher.
+- Metadata extraction off the main thread.
+- UI updates on Main dispatcher.
+
+Handle cancellation correctly.
+
+Do not swallow exceptions silently.
+
+Log useful diagnostics without logging private media paths or media contents.
+
+==================================================
+13. PREMIUM CASTING SCREEN
+==================================================
+
+When a video is playing, display:
+
+- Video thumbnail.
+- File name.
+- TV name.
+- Connected indicator.
+- Current playback position.
+- Total duration.
+- Seek/progress bar.
+- Play/Pause.
+- Stop Casting.
+
+If the renderer supports these:
+- Volume control.
+- Mute.
+- Previous/Next for supported playlists.
+
+For photos:
+- Large photo preview.
+- TV name.
+- Previous/Next image.
+- Slideshow controls, if supported.
+
+The Stop Casting button must:
+1. Send Stop if possible.
+2. Stop the media server.
+3. Close streams.
+4. Clear active media state.
+5. Release temporary resources.
+6. Return to Home.
+
+If the TV is unreachable, perform local cleanup regardless.
+
+==================================================
+14. ERROR STATES AND RECOVERY
+==================================================
+
+Create polished error screens.
+
+A. No TV Found
+Title: No TV Found
+Message: Make sure your TV is switched on and connected to the same WiFi network.
+Actions:
+- Rescan
+- WiFi Troubleshooting
+
+B. Connection Lost
+Title: Connection Lost
+Message: Your TV connection was interrupted.
+Actions:
+- Try Again
+- Choose Another Device
+
+C. Unsupported TV
+Title: Unsupported Device
+Message: This TV does not expose the required DLNA playback services.
+
+D. Unsupported Media
+Title: Unsupported Media
+Message: This TV may not support this video's format or codec.
+
+E. WiFi Disconnected
+Title: WiFi Disconnected
+Message: Connect your phone to the same WiFi network as your TV.
+
+F. Media Server Error
+Title: Unable to Share Media
+Message: ShreeCast could not make this file available to your TV.
+
+G. Playback Failed
+Title: Playback Failed
+Message: The TV could not start playing this media.
+
+Each error must:
+- Be understandable.
+- Have a relevant recovery action.
+- Preserve the selected media where possible.
+- Avoid forcing users to restart the entire application.
+
+Do not show raw exception messages to normal users.
+
+==================================================
+15. HIGH-SCORE RELIABILITY AND CRASH PREVENTION
+==================================================
+
+Treat stability as a primary development requirement.
+
+Implement the following safeguards:
+
+1. Null safety:
+   - Validate nullable device information.
+   - Validate media URIs.
+   - Validate service URLs.
+   - Validate network addresses.
+
+2. Lifecycle:
+   - Prevent duplicate service bindings.
+   - Release resources when no longer required.
+   - Avoid holding Activity references in repositories.
+   - Handle screen rotation.
+   - Handle background/foreground transitions.
+   - Handle process recreation gracefully.
+
+3. Coroutines:
+   - Use structured concurrency.
+   - Cancel obsolete discovery operations.
+   - Prevent duplicate jobs.
+   - Handle CancellationException correctly.
+   - Never block the main thread.
+
+4. Network:
+   - Use timeouts.
+   - Handle socket exceptions.
+   - Handle unreachable hosts.
+   - Handle DNS failures.
+   - Handle connection resets.
+   - Handle router changes.
+   - Handle IPv4 and IPv6 appropriately.
+
+5. Media:
+   - Close file descriptors.
+   - Close input/output streams.
+   - Prevent memory exhaustion.
+   - Handle large files.
+   - Handle missing metadata.
+   - Handle corrupted files.
+
+6. UI:
+   - Prevent multiple rapid button submissions.
+   - Disable invalid actions.
+   - Prevent navigation to invalid states.
+   - Prevent duplicate dialogs.
+   - Avoid stale Compose state.
+   - Use stable list keys.
+
+7. Dependencies:
+   - Avoid duplicate libraries.
+   - Avoid outdated or abandoned libraries where a maintained alternative exists.
+   - Pin compatible dependency versions.
+   - Avoid unnecessary dependencies.
+
+8. App recovery:
+   - Restore last selected device safely.
+   - Do not automatically reconnect to an unavailable TV indefinitely.
+   - Revalidate saved devices.
+   - Restore UI state without assuming the TV is still playing.
+   - Clean temporary media sessions after unexpected termination.
+
+9. Logging:
+   - Use structured Logcat tags.
+   - Log discovery, connection, HTTP server, and casting errors.
+   - Never log sensitive personal information.
+
+10. Performance:
+   - Use bounded buffers.
+   - Avoid excessive polling.
+   - Avoid unnecessary recompositions.
+   - Avoid infinite retry loops.
+   - Avoid unnecessary background services.
+
+Do not use broad catch-and-ignore blocks.
+
+==================================================
+16. LOCAL DATA STORAGE
+==================================================
+
+Use DataStore Preferences or Room only where necessary.
+
+Persist:
+- Last connected TV UDN.
+- Last connected TV friendly name.
+- Last connection timestamp.
+- App settings.
+- Preferred theme.
+
+Do not persist:
+- Temporary HTTP media tokens.
+- Active media server URLs.
+- Invalid session state.
+- Private media content.
+
+On app restart:
+- Restore the last known device as a saved device.
+- Verify its availability before reconnecting.
+- Never show it as currently connected until verified.
+
+No cloud sync.
+
+==================================================
+17. APP ARCHITECTURE
+==================================================
+
+Use a clean modular structure.
+
+Suggested structure:
+
+app/
+  MainActivity.kt
+  ShreeCastApplication.kt
+
+core/
+  network/
+    NetworkMonitor.kt
+    LocalIpProvider.kt
+  permissions/
+    PermissionManager.kt
+  common/
+    Result.kt
+    AppLogger.kt
+
+data/
+  local/
+    DataStoreManager.kt
+  repository/
+    DeviceRepositoryImpl.kt
+    MediaRepositoryImpl.kt
+
+domain/
+  model/
+    CastDevice.kt
+    MediaItem.kt
+    CastSession.kt
+    PlaybackState.kt
+  repository/
+    DeviceRepository.kt
+    MediaRepository.kt
+  usecase/
+    DiscoverDevicesUseCase.kt
+    ConnectDeviceUseCase.kt
+    CastMediaUseCase.kt
+    StopCastingUseCase.kt
+
+casting/
+  DeviceDiscoveryService.kt
+  DlnaController.kt
+  CastManager.kt
+  LocalMediaHttpServer.kt
+  MediaStreamHandler.kt
+  MulticastLockManager.kt
+
+ui/
+  theme/
+  navigation/
+  components/
+  screens/
+    ConnectDeviceScreen.kt
+    HomeScreen.kt
+    RemoteScreen.kt
+    VideoPickerScreen.kt
+    PhotoPickerScreen.kt
+    CastingScreen.kt
+    ErrorScreen.kt
+    SettingsScreen.kt
+
+viewmodel/
+  ConnectDeviceViewModel.kt
+  HomeViewModel.kt
+  CastingViewModel.kt
+  RemoteViewModel.kt
+  SettingsViewModel.kt
+
+test/
+  unit/
+  integration/
+  ui/
+
+Keep files appropriately sized and responsibilities separated.
+
+Do not put the entire application inside MainActivity.kt.
+
+==================================================
+18. TESTING REQUIREMENTS
+==================================================
+
+Testing must cover more than successful playback.
+
+Unit tests:
+- Device deduplication.
+- Device selection.
+- Media validation.
+- State transitions.
+- URI handling.
+- HTTP range parsing.
+- HTTP status codes.
+- Retry logic.
+- Resource cleanup.
+
+Integration tests:
+- DLNA discovery.
+- Device description parsing.
+- AVTransport communication.
+- HTTP server accessibility.
+- Media streaming.
+- Range requests.
+- Stop Casting cleanup.
+
+UI tests:
+- Home screen.
+- Device list.
+- Empty discovery state.
+- Media picker.
+- Casting screen.
+- Connection lost screen.
+- Permission denial.
+- Navigation.
+
+Manual device testing:
+
+Test using actual Android phones and real TVs.
+
+Include:
+- Samsung DLNA-compatible TV.
+- LG DLNA-compatible TV.
+- Android/Google TV with a compatible DLNA renderer.
+- At least two Android versions.
+- WiFi disconnection during playback.
+- TV power-off during playback.
+- Large video files.
+- Unsupported formats.
+- Repeated connect/disconnect.
+- Background and foreground transitions.
+
+Do not claim a TV model is compatible without testing its actual renderer implementation.
+
+==================================================
+19. DELIVERABLES
+==================================================
+
+Generate the complete Android Studio project.
+
+Required deliverables:
+
+1. Complete project structure.
+2. settings.gradle.kts.
+3. Root build.gradle.kts.
+4. App build.gradle.kts.
+5. AndroidManifest.xml.
+6. MainActivity.kt.
+7. Theme files.
+8. All Compose screens.
+9. Navigation implementation.
+10. ViewModels.
+11. DeviceDiscoveryService.kt.
+12. DlnaController.kt.
+13. CastManager.kt.
+14. LocalMediaHttpServer.kt.
+15. MediaStreamHandler.kt.
+16. NetworkMonitor.kt.
+17. PermissionManager.kt.
+18. DataStoreManager.kt.
+19. Domain models.
+20. Repository implementations.
+21. Unit tests.
+22. Integration test examples.
+23. README.md.
+24. Build and run instructions.
+
+All imports must be included.
+
+All dependencies must be declared.
+
+Do not provide incomplete placeholder classes for core functionality.
+
+Do not use TODO() or empty implementations for required features.
+
+If a feature cannot be implemented reliably, clearly document the limitation and disable that feature in the UI rather than pretending it works.
+
+==================================================
+20. DEVELOPMENT WORKFLOW – FOLLOW THIS ORDER
+==================================================
+
+Do not generate the whole application as one enormous, unverified code dump.
+
+Develop it in controlled phases.
+
+PHASE 1 – PROJECT FOUNDATION
+- Create project.
+- Configure Gradle.
+- Configure Compose Material 3.
+- Configure theme.
+- Configure navigation.
+- Verify successful compilation.
+
+PHASE 2 – UI IMPLEMENTATION
+- Implement Connect Device.
+- Implement Home.
+- Implement Remote.
+- Implement Casting.
+- Implement Error states.
+- Match the supplied reference design.
+- Verify all navigation and responsive layouts.
+
+PHASE 3 – MEDIA PICKER
+- Integrate system Photo Picker.
+- Implement video selection.
+- Implement photo selection.
+- Validate URI handling.
+- Test large media metadata.
+
+PHASE 4 – DEVICE DISCOVERY
+- Integrate UPnP library.
+- Implement SSDP scanning.
+- Resolve device information.
+- Show compatible TVs.
+- Test duplicate and disappearing devices.
+
+PHASE 5 – CONNECTION
+- Validate AVTransport.
+- Implement connection state.
+- Save last connected device.
+- Implement reconnect.
+
+PHASE 6 – HTTP MEDIA SERVER
+- Implement temporary HTTP server.
+- Implement secure media URLs.
+- Implement streaming.
+- Implement byte-range support.
+- Test TV accessibility.
+
+PHASE 7 – CASTING
+- Implement SetAVTransportURI.
+- Implement Play.
+- Implement Pause.
+- Implement Stop.
+- Implement Seek.
+- Observe playback state.
+- Handle errors.
+
+PHASE 8 – STABILITY
+- Test lifecycle.
+- Test WiFi changes.
+- Test permission denial.
+- Test app backgrounding.
+- Test process recreation.
+- Test repeated sessions.
+- Fix memory leaks and resource leaks.
+
+PHASE 9 – FINAL VALIDATION
+- Run Gradle build.
+- Fix all compilation errors.
+- Run unit tests.
+- Run UI tests.
+- Inspect Logcat.
+- Verify real TV playback.
+- Generate debug APK.
+- Document release APK generation.
+
+==================================================
+21. STRICT DEVELOPMENT RULES
+==================================================
+
+1. Build a real working application, not just a UI mockup.
+2. Never invent library APIs or method names.
+3. Never use incompatible dependency versions.
+4. Never assume all Smart TVs support DLNA.
+5. Never assume successful discovery means successful playback.
+6. Never load complete large videos into RAM.
+7. Never block the Android main thread.
+8. Never ignore exceptions silently.
+9. Never leave sockets, HTTP servers, or streams running unnecessarily.
+10. Never create fake device discovery results.
+11. Never show fake connection success.
+12. Never create nonfunctional UI buttons.
+13. Never claim that a build passed without actually running it.
+14. Never claim that TV playback works without real-device testing.
+15. Never remove error handling to make code compile.
+16. Never hardcode a TV IP address.
+17. Never hardcode a temporary media server URL.
+18. Never require cloud access for local casting.
+19. Never attempt to bypass DRM.
+20. Never sacrifice stability for unnecessary features.
+
+If you encounter an implementation issue:
+- Identify the actual root cause.
+- Explain the problem briefly.
+- Choose a compatible solution.
+- Update all affected files.
+- Re-run the relevant checks.
+- Do not patch the issue with unrelated workarounds.
+
+==================================================
+22. FINAL ACCEPTANCE CRITERIA
+==================================================
+
+The application is considered functionally complete only when:
+
+[ ] App launches without crashing.
+[ ] Home screen matches the design reference.
+[ ] Connect Device screen works.
+[ ] Real DLNA devices can be discovered.
+[ ] Duplicate devices are handled.
+[ ] Device selection works.
+[ ] Connection status is accurate.
+[ ] Local video picker works.
+[ ] Local photo picker works.
+[ ] HTTP server starts correctly.
+[ ] TV can access the phone's media URL.
+[ ] TV can play a supported local video.
+[ ] TV can display a supported local photo.
+[ ] Pause and Stop work where supported.
+[ ] Seek works where supported.
+[ ] Connection loss is handled.
+[ ] WiFi loss is handled.
+[ ] Last connected device is saved.
+[ ] Reconnect works after revalidation.
+[ ] Temporary resources are cleaned.
+[ ] App handles background/foreground transitions.
+[ ] App handles large media without excessive memory usage.
+[ ] No critical crashes in the tested scenarios.
+[ ] Project builds successfully.
+[ ] APK can be installed and launched.
+
+==================================================
+23. YOUR FIRST RESPONSE AND EXECUTION
+==================================================
+
+Start by providing:
+
+1. A concise technical architecture.
+2. A dependency compatibility assessment.
+3. The final project directory structure.
+4. Any technical limitations that must be understood.
+5. The exact implementation plan.
+
+Then begin generating the actual project files.
+
+Do not stop after giving an explanation or architecture.
+
+Implement the project phase by phase, keeping all files consistent.
+
+After each phase:
+- Show files created or updated.
+- Explain their purpose briefly.
+- Run available compilation/tests.
+- Fix errors before continuing.
+
+If Google AI Studio cannot directly execute Android Gradle builds, clearly state that limitation and provide exact local Android Studio build commands. Do not pretend compilation or TV testing was completed.
+
+The final objective is a real, stable, premium-quality ShreeCast Android application that can discover compatible TVs and cast users' own local photos and videos over the same WiFi network.
+
+Prioritize REAL FUNCTIONALITY + CRASH PREVENTION + CLEAN UI + MAINTAINABLE CODE.

@@ -1,0 +1,6 @@
+{
+  "name": "ShreeCast",
+  "description": "Premium local media casting application for Android TV and DLNA/UPnP Smart TVs over local WiFi.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Smart TV frame -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M28,32c-3.31,0 -6,2.69 -6,6v26c0,3.31 2.69,6 6,6h52c3.31,0 6,-2.69 6,-6V38c0,-3.31 -2.69,-6 -6,-6H28zM28,37h52c0.55,0 1,0.45 1,1v26c0,0.55 -0.45,1 -1,1H28c-0.55,0 -1,-0.45 -1,-1V38c0,-0.55 0.45,-1 1,-1z" />
+    <!-- TV stand -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M51,70h6v5h-6zM41,75h26c1.38,0 2.5,1.12 2.5,2.5S68.38,80 67,80H41c-1.38,0 -2.5,-1.12 -2.5,-2.5S39.62,75 41,75z" />
+    <!-- Cast signal waves inside TV screen -->
+    <path
+        android:fillColor="#00BFA5"
+        android:pathData="M34,58c0,1.66 1.34,3 3,3s3,-1.34 3,-3s-1.34,-3 -3,-3S34,56.34 34,58z" />
+    <path
+        android:fillColor="#00BFA5"
+        android:pathData="M34,49.5v4c4.14,0 7.5,3.36 7.5,7.5h4C45.5,54.65 40.35,49.5 34,49.5z" />
+    <path
+        android:fillColor="#00BFA5"
+        android:pathData="M34,42v4c8.28,0 15,6.72 15,15h4C53,50.51 44.49,42 34,42z" />
+    <!-- Play accent inside screen -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M61,44.5l12,7l-12,7z" />
+</vector>
