@@ -95,9 +95,14 @@ class DeviceDiscoveryService(
         override fun onServiceConnected(name: ComponentName, service: IBinder) {
             val binder = service as? AndroidUpnpService ?: return
             upnpService = binder
-            binder.registry.addListener(registryListener)
+            val registry = binder.registry
+            if (registry == null) {
+                AppLogger.w("Discovery", "AndroidUpnpService registry is null onServiceConnected")
+                return
+            }
+            registry.addListener(registryListener)
             // Populate already-cached renderers immediately
-            binder.registry.remoteDevices
+            registry.remoteDevices
                 .filter(::isMediaRenderer)
                 .forEach { dev ->
                     dev.identity?.udn?.identifierString?.let { udn ->
