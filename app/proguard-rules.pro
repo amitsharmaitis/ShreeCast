@@ -24,5 +24,16 @@
 -keep class coil3.** { *; }
 -dontwarn coil3.**
 
+# XML Pull SAX driver & unused jUPnP desktop Jetty/Servlet transports
+-keep class org.xmlpull.v1.** { *; }
+-dontwarn org.eclipse.jetty.**
+-dontwarn javax.servlet.**
+-dontwarn jakarta.servlet.**
+
 # Android DataStore & Coroutines
 -dontwarn kotlinx.coroutines.debug.**
+
+# ZXing & CameraX
+-keep class com.google.zxing.** { *; }
+-dontwarn com.google.zxing.**
+-dontwarn androidx.camera.**

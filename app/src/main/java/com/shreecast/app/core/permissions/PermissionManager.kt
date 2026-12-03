@@ -43,11 +43,15 @@ object PermissionManager {
     }
 
     fun hasLocalDiscoveryPermissions(context: Context): Boolean {
-        val perms = requiredDiscoveryPermissions()
-        if (perms.isEmpty()) return true
-        return perms.all { permission ->
-            ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
+        // On Android 8-16, standard LAN UDP multicast & HTTP sockets only require normal install-time permissions.
+        // Only API 37+ gates local LAN sockets behind ACCESS_LOCAL_NETWORK.
+        if (Build.VERSION.SDK_INT >= 37) {
+            return ContextCompat.checkSelfPermission(
+                context,
+                ACCESS_LOCAL_NETWORK_PERMISSION
+            ) == PackageManager.PERMISSION_GRANTED
         }
+        return true
     }
 
     fun createAppSettingsIntent(context: Context): Intent {

@@ -8,6 +8,11 @@
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.CAMERA" />
+
+    <uses-feature
+        android:name="android.hardware.camera"
+        android:required="false" />
 
     <!-- Android 16/17+ forward-compatible local network permission declaration when targeting newer APIs -->
     <uses-permission
@@ -43,7 +48,7 @@
 
         <!-- jUPnP Android Service for SSDP / UPnP control point -->
         <service
-            android:name="org.jupnp.android.AndroidUpnpServiceImpl"
+            android:name=".casting.ShreeCastUpnpService"
             android:exported="false" />
     </application>
 

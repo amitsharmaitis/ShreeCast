@@ -23,10 +23,11 @@ class MainActivity : ComponentActivity() {
 
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
-    ) { grants ->
-        val allGranted = grants.values.all { it }
+    ) {
         if (::connectViewModel.isInitialized) {
-            connectViewModel.setLocalPermissionGranted(allGranted)
+            connectViewModel.setLocalPermissionGranted(
+                PermissionManager.hasLocalDiscoveryPermissions(this)
+            )
         }
     }
 

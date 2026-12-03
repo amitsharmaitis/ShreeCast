@@ -4,6 +4,7 @@ import com.shreecast.app.core.common.AppResult
 import com.shreecast.app.domain.model.CastDevice
 import com.shreecast.app.domain.model.CastSessionResult
 import com.shreecast.app.domain.model.CastingHistoryEntry
+import com.shreecast.app.domain.model.QrScanResult
 import com.shreecast.app.domain.model.RecentDevice
 import kotlinx.coroutines.flow.StateFlow
 
@@ -23,6 +24,7 @@ interface DeviceRepository {
 
     suspend fun startDiscovery(timeoutMs: Long = 10_000L): AppResult<List<CastDevice>>
     fun stopDiscovery()
+    suspend fun pairDirectTv(pairing: QrScanResult.TvPairing): AppResult<CastDevice>
     suspend fun connectToDevice(device: CastDevice): AppResult<CastDevice>
     suspend fun disconnectDevice()
     suspend fun revalidateSavedDevice(): AppResult<CastDevice>?

@@ -13,6 +13,7 @@ import {
 } from './components/VirtualTvPanel';
 import {
   createCastError,
+  deduplicateDevices,
   recordCastingHistory,
   recordRecentDevice,
   updateCastingHistoryResult,
@@ -26,6 +27,7 @@ import {
   type PlaybackState,
   type RecentDevice,
 } from './lib/dlnaEngine';
+import { type QrScanResult } from './lib/qrParser';
 
 type ActiveRoute =
   | 'connect'
@@ -308,6 +310,52 @@ export default function App() {
     setRoute('home');
   };
 
+  const handleQrDecoded = (result: QrScanResult) => {
+    if (result.kind === 'WIFI_CONFIG') {
+      appendLog(
+        'RUNTIME',
+        `QR Wi-Fi config detected: SSID="${result.ssid}" (${result.security})`
+      );
+      return;
+    }
+
+    if (result.kind === 'TV_PAIRING') {
+      const udn =
+        result.udn ??
+        `uuid:qr-${result.ipAddress.replace(/\./g, '-')}-${result.port ?? 1932}`;
+      const pairedDevice: CastDevice = {
+        udn,
+        friendlyName: result.friendlyName ?? `Paired TV (${result.ipAddress})`,
+        manufacturer: result.manufacturer ?? 'DLNA QR Pair',
+        modelName: result.modelName,
+        ipAddress: result.ipAddress,
+        controlPort: result.port,
+        capabilities: {
+          hasAvTransport: true,
+          hasRenderingControl: true,
+          hasConnectionManager: true,
+          supportedMimeTypes: [],
+          supportsSeek: true,
+          supportsVolumeControl: true,
+          supportsMute: true,
+          supportsPowerControl: false,
+          supportsChannelControl: false,
+          supportsDpadNavigation: false,
+        },
+        lastSeenTimestampMs: Date.now(),
+        connectionStatus: 'DISCOVERED',
+      };
+      setDevices((prev) => deduplicateDevices(prev, pairedDevice));
+      setSelectedUdn(udn);
+      setConnectionError(null);
+      setConnectionPhase('Devices Found');
+      appendLog(
+        'PHONE → TV',
+        `QR direct TV pairing target added: ${pairedDevice.friendlyName} (${pairedDevice.ipAddress})`
+      );
+    }
+  };
+
   const startCastSession = (items: MediaItem[], startIndex: number) => {
     const media = items[startIndex];
     if (!media) return;
@@ -572,6 +620,7 @@ export default function App() {
                   onBack={() => setRoute('home')}
                   onRescan={runDiscoveryScan}
                   onSelectDevice={(udn) => setSelectedUdn(udn)}
+                  onQrDecoded={handleQrDecoded}
                   onContinue={handleContinueConnect}
                   onConnectLater={() => setRoute('home')}
                 />

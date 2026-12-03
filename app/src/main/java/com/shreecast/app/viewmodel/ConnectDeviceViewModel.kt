@@ -10,6 +10,7 @@ import com.shreecast.app.data.local.DataStoreManager
 import com.shreecast.app.domain.model.AppUiState
 import com.shreecast.app.domain.model.CastDevice
 import com.shreecast.app.domain.model.CastError
+import com.shreecast.app.domain.model.QrScanResult
 import com.shreecast.app.domain.repository.DeviceRepository
 import com.shreecast.app.domain.usecase.ConnectDeviceUseCase
 import com.shreecast.app.domain.usecase.DiscoverDevicesUseCase
@@ -42,9 +43,16 @@ class ConnectDeviceViewModel(
     private val _uiState = MutableStateFlow<AppUiState>(AppUiState.Disconnected)
     val uiState: StateFlow<AppUiState> = _uiState.asStateFlow()
 
+    private val _scannedWifi = MutableStateFlow<QrScanResult.WifiConfig?>(null)
+    val scannedWifi: StateFlow<QrScanResult.WifiConfig?> = _scannedWifi.asStateFlow()
+
+    private val _qrErrorMessage = MutableStateFlow<String?>(null)
+    val qrErrorMessage: StateFlow<String?> = _qrErrorMessage.asStateFlow()
+
     val hasLocalPermission = MutableStateFlow(true)
     private var scanJob: Job? = null
     private var connectJob: Job? = null
+    private var qrPairJob: Job? = null
 
     fun setLocalPermissionGranted(granted: Boolean) {
         hasLocalPermission.value = granted
@@ -98,6 +106,38 @@ class ConnectDeviceViewModel(
 
     fun selectDevice(device: CastDevice) {
         _selectedUdn.value = device.udn
+    }
+
+    fun onQrWifiScanned(wifi: QrScanResult.WifiConfig) {
+        _qrErrorMessage.value = null
+        _scannedWifi.value = wifi
+    }
+
+    fun dismissScannedWifi() {
+        _scannedWifi.value = null
+    }
+
+    fun pairDirectTvFromQr(pairing: QrScanResult.TvPairing) {
+        if (qrPairJob?.isActive == true) return
+        _qrErrorMessage.value = null
+        qrPairJob = viewModelScope.launch {
+            _uiState.value = AppUiState.Scanning
+            when (val res = deviceRepository.pairDirectTv(pairing)) {
+                is AppResult.Success -> {
+                    _selectedUdn.value = res.data.udn
+                    _uiState.value = AppUiState.DevicesFound(devices.value)
+                }
+                is AppResult.Error -> {
+                    _qrErrorMessage.value = res.message
+                    val current = devices.value
+                    _uiState.value = if (current.isNotEmpty()) {
+                        AppUiState.DevicesFound(current)
+                    } else {
+                        AppUiState.NoDevicesFound
+                    }
+                }
+            }
+        }
     }
 
     fun connectSelected(onConnected: (CastDevice) -> Unit) {

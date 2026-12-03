@@ -1,15 +1,20 @@
 import React, { useState } from 'react';
 import {
   Check,
+  Copy,
   HelpCircle,
+  QrCode,
   RefreshCw,
   Tv,
+  Wifi,
   WifiOff,
   AlertTriangle,
   ArrowLeft,
   X,
 } from 'lucide-react';
 import { type CastDevice } from '../lib/dlnaEngine';
+import { type QrScanResult } from '../lib/qrParser';
+import { QrScannerModal } from './QrScannerModal';
 
 interface ConnectDeviceViewProps {
   devices: CastDevice[];
@@ -22,6 +27,7 @@ interface ConnectDeviceViewProps {
   onBack: () => void;
   onRescan: () => void;
   onSelectDevice: (udn: string) => void;
+  onQrDecoded?: (result: QrScanResult, rawText: string) => void;
   onContinue: () => void;
   onConnectLater: () => void;
 }
@@ -37,10 +43,17 @@ export const ConnectDeviceView: React.FC<ConnectDeviceViewProps> = ({
   onBack,
   onRescan,
   onSelectDevice,
+  onQrDecoded,
   onContinue,
   onConnectLater,
 }) => {
   const [showHelp, setShowHelp] = useState(false);
+  const [showQrScanner, setShowQrScanner] = useState(false);
+  const [scannedWifi, setScannedWifi] = useState<Extract<
+    QrScanResult,
+    { kind: 'WIFI_CONFIG' }
+  > | null>(null);
+  const [copiedWifiPass, setCopiedWifiPass] = useState(false);
 
   const selectedDevice = devices.find((d) => d.udn === selectedUdn) ?? null;
   const canContinue =
@@ -167,23 +180,75 @@ export const ConnectDeviceView: React.FC<ConnectDeviceViewProps> = ({
           </div>
         )}
 
+        {scannedWifi && (
+          <div className="w-full mt-3 rounded-xl bg-[#00BFA5]/10 border border-[#00BFA5]/30 px-3.5 py-2.5 flex items-start justify-between gap-2.5 text-xs">
+            <div className="flex items-start gap-2.5 min-w-0">
+              <Wifi className="w-4 h-4 text-[#00BFA5] shrink-0 mt-0.5" />
+              <div className="min-w-0">
+                <p className="font-semibold text-[#151B35] dark:text-[#F3F6FC] truncate">
+                  Wi-Fi QR Ready: {scannedWifi.ssid} ({scannedWifi.security})
+                </p>
+                <p className="text-[11px] text-[#737B91] dark:text-[#9BA5C2] mt-0.5">
+                  Join this Wi-Fi network in system settings, then tap Scan.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-1 shrink-0">
+              {scannedWifi.password && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator.clipboard?.writeText(scannedWifi.password);
+                    setCopiedWifiPass(true);
+                    window.setTimeout(() => setCopiedWifiPass(false), 1800);
+                  }}
+                  className="px-2 py-1 rounded-lg bg-white/80 dark:bg-[#161D35] border border-[#E7EAF2] dark:border-[#27314F] text-[11px] font-semibold flex items-center gap-1"
+                >
+                  <Copy className="w-3 h-3" />
+                  {copiedWifiPass ? 'Copied' : 'Key'}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setScannedWifi(null)}
+                aria-label="Dismiss Wi-Fi QR notice"
+                className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-black/5 dark:hover:bg-white/10"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* Available Devices Card */}
         <div className="w-full mt-5 bg-white dark:bg-[#161D35] rounded-2xl border border-[#E7EAF2] dark:border-[#27314F] shadow-sm overflow-hidden flex-1 flex flex-col min-h-[210px]">
           <div className="flex items-center justify-between px-4 py-3 border-b border-[#E7EAF2] dark:border-[#27314F]">
             <span className="text-sm font-semibold tabular-nums">
               Available Devices ({devices.length})
             </span>
-            <button
-              type="button"
-              onClick={onRescan}
-              disabled={isScanning || isConnecting}
-              aria-label="Scan WiFi devices"
-              className="w-10 h-10 flex items-center justify-center rounded-xl text-[#2962FF] hover:bg-[#2962FF]/10 disabled:opacity-40 transition-colors"
-            >
-              <RefreshCw
-                className={`w-4 h-4 ${isScanning ? 'animate-spin' : ''}`}
-              />
-            </button>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => setShowQrScanner(true)}
+                disabled={isConnecting}
+                aria-label="Scan QR code for Wi-Fi or TV pairing"
+                title="Scan QR Code"
+                className="w-10 h-10 flex items-center justify-center rounded-xl text-[#2962FF] hover:bg-[#2962FF]/10 disabled:opacity-40 transition-colors"
+              >
+                <QrCode className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={onRescan}
+                disabled={isScanning || isConnecting}
+                aria-label="Scan WiFi devices"
+                className="w-10 h-10 flex items-center justify-center rounded-xl text-[#2962FF] hover:bg-[#2962FF]/10 disabled:opacity-40 transition-colors"
+              >
+                <RefreshCw
+                  className={`w-4 h-4 ${isScanning ? 'animate-spin' : ''}`}
+                />
+              </button>
+            </div>
           </div>
 
           {isScanning && (
@@ -216,13 +281,23 @@ export const ConnectDeviceView: React.FC<ConnectDeviceViewProps> = ({
                 <p className="text-xs text-[#737B91] dark:text-[#9BA5C2] mt-1 max-w-[260px]">
                   Make sure your TV is switched on and connected to the same WiFi network.
                 </p>
-                <button
-                  type="button"
-                  onClick={onRescan}
-                  className="mt-3 text-xs font-semibold text-[#2962FF] hover:underline px-3 py-2"
-                >
-                  Scan WiFi Network
-                </button>
+                <div className="mt-3 flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={onRescan}
+                    className="text-xs font-semibold text-[#2962FF] hover:underline px-3 py-2"
+                  >
+                    Scan WiFi Network
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowQrScanner(true)}
+                    className="text-xs font-semibold text-[#00BFA5] hover:underline px-3 py-2 flex items-center gap-1"
+                  >
+                    <QrCode className="w-3.5 h-3.5" />
+                    Scan QR Code
+                  </button>
+                </div>
               </div>
             ) : (
               devices.map((device) => {
@@ -332,6 +407,20 @@ export const ConnectDeviceView: React.FC<ConnectDeviceViewProps> = ({
             </button>
           </div>
         </div>
+      )}
+
+      {/* QR Code Camera Scanner Modal */}
+      {showQrScanner && (
+        <QrScannerModal
+          onClose={() => setShowQrScanner(false)}
+          onDecoded={(result, rawText) => {
+            setShowQrScanner(false);
+            if (result.kind === 'WIFI_CONFIG') {
+              setScannedWifi(result);
+            }
+            onQrDecoded?.(result, rawText);
+          }}
+        />
       )}
     </div>
   );

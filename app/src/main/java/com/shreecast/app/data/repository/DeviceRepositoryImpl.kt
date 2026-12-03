@@ -9,6 +9,7 @@ import com.shreecast.app.domain.model.CastDevice
 import com.shreecast.app.domain.model.CastSessionResult
 import com.shreecast.app.domain.model.CastingHistoryEntry
 import com.shreecast.app.domain.model.DeviceConnectionStatus
+import com.shreecast.app.domain.model.QrScanResult
 import com.shreecast.app.domain.model.RecentDevice
 import com.shreecast.app.domain.repository.DeviceRepository
 import com.shreecast.app.domain.repository.SavedDeviceSummary
@@ -77,6 +78,17 @@ class DeviceRepositoryImpl(
         scanJob?.cancel()
         discoveryService.stopSearch()
         _isScanning.value = false
+    }
+
+    override suspend fun pairDirectTv(pairing: QrScanResult.TvPairing): AppResult<CastDevice> {
+        val network = networkMonitor.networkStatus.value
+        if (!network.isWifiConnected) {
+            return AppResult.Error(
+                message = network.troubleshootingHint ?: "Connect to WiFi before pairing your TV.",
+                errorCode = "WIFI_DISCONNECTED"
+            )
+        }
+        return discoveryService.pairDirectTv(pairing)
     }
 
     override suspend fun connectToDevice(device: CastDevice): AppResult<CastDevice> {
