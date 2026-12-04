@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { ArrowLeft, Moon, RotateCcw, Sun, Trash2 } from 'lucide-react';
+import { ShreeCastLogo } from './ShreeCastLogo';
 
 interface SettingsViewProps {
   isDark: boolean;
@@ -169,8 +170,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </section>
 
         {/* About */}
-        <section className="bg-white dark:bg-[#161D35] rounded-2xl border border-[#E7EAF2] dark:border-[#27314F] p-4 space-y-1.5">
-          <h2 className="text-sm font-bold">About ShreeCast</h2>
+        <section className="bg-white dark:bg-[#161D35] rounded-2xl border border-[#E7EAF2] dark:border-[#27314F] p-4 space-y-2">
+          <div className="flex items-center gap-2.5">
+            <ShreeCastLogo className="w-9 h-9 shrink-0" />
+            <h2 className="text-sm font-bold">About ShreeCast</h2>
+          </div>
           <p className="text-xs text-[#737B91] dark:text-[#9BA5C2] leading-relaxed">
             Offline-first local WiFi DLNA/UPnP caster. Supports local videos and
             photos on compatible MediaRenderer TVs without internet or cloud

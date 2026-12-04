@@ -6,6 +6,7 @@ import { MediaPickerView } from './components/MediaPickerView';
 import { CastingView } from './components/CastingView';
 import { RemoteView } from './components/RemoteView';
 import { SettingsView } from './components/SettingsView';
+import { ShreeCastLogo } from './components/ShreeCastLogo';
 import { ErrorView } from './components/ErrorView';
 import {
   VirtualTvPanel,
@@ -540,9 +541,10 @@ export default function App() {
             e.preventDefault();
             setRoute('home');
           }}
-          className="font-display text-xl font-extrabold text-[#2962FF] tracking-tight whitespace-nowrap shrink-0"
+          className="flex items-center gap-2.5 font-display text-xl font-extrabold text-[#2962FF] tracking-tight whitespace-nowrap shrink-0"
         >
-          ShreeCast
+          <ShreeCastLogo className="w-8 h-8 shrink-0" />
+          <span>ShreeCast</span>
         </a>
 
         <nav

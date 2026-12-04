@@ -1,6 +1,5 @@
 import React, { useRef } from 'react';
 import {
-  Cast,
   Film,
   History,
   Image as ImageIcon,
@@ -10,6 +9,7 @@ import {
   Video,
   ShieldCheck,
 } from 'lucide-react';
+import { ShreeCastLogo } from './ShreeCastLogo';
 import {
   type CastDevice,
   type CastingHistoryEntry,
@@ -83,15 +83,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       {/* Header */}
       <header className="flex items-center justify-between px-5 h-14 shrink-0">
         <div className="flex items-center gap-2.5">
-          <div
-            className={`w-9 h-9 rounded-xl flex items-center justify-center ${
-              connectedDevice
-                ? 'bg-[#00BFA5]/15 text-[#00BFA5]'
-                : 'bg-[#2962FF]/12 text-[#2962FF]'
-            }`}
-          >
-            <Cast className="w-5 h-5" />
-          </div>
+          <ShreeCastLogo className="w-9 h-9 shrink-0" />
           <span className="font-display text-xl font-extrabold text-[#2962FF] tracking-tight">
             ShreeCast
           </span>
