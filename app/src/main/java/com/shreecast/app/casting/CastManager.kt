@@ -394,6 +394,40 @@ class CastManager(
         )
     }
 
+    suspend fun nextMedia(): AppResult<CastSession> {
+        val current = _activeSession.value ?: return AppResult.Error("No active session")
+        if (current.mediaItems.size <= 1) {
+            return AppResult.Error("No next media item")
+        }
+        val targetIndex = if (current.isSlideshowActive) {
+            (current.currentIndex + 1) % current.mediaItems.size
+        } else {
+            val next = current.currentIndex + 1
+            if (next > current.mediaItems.lastIndex) {
+                return AppResult.Error("Already at last media item")
+            }
+            next
+        }
+        return selectPlaylistIndex(targetIndex)
+    }
+
+    suspend fun previousMedia(): AppResult<CastSession> {
+        val current = _activeSession.value ?: return AppResult.Error("No active session")
+        if (current.mediaItems.size <= 1) {
+            return AppResult.Error("No previous media item")
+        }
+        val targetIndex = if (current.isSlideshowActive) {
+            (current.currentIndex - 1 + current.mediaItems.size) % current.mediaItems.size
+        } else {
+            val prev = current.currentIndex - 1
+            if (prev < 0) {
+                return AppResult.Error("Already at first media item")
+            }
+            prev
+        }
+        return selectPlaylistIndex(targetIndex)
+    }
+
     suspend fun stopCasting(recordHistoryStop: Boolean = true) = sessionMutex.withLock {
         stopInternal(
             sendRemoteStop = true,

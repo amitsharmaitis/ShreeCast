@@ -158,7 +158,10 @@ class ConnectDeviceViewModel(
             return
         }
         pairDirectTvFromQr(
-            pairing = QrScanResult.TvPairing(ipAddress = cleanIp),
+            pairing = QrScanResult.TvPairing(
+                ipAddress = cleanIp,
+                raw = cleanIp
+            ),
             onConnected = onConnected
         )
     }
