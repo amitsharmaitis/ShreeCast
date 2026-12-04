@@ -1,0 +1,418 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TV Remote — LG TV Remote 4324</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface-black': '#080B12',
+        'on-surface-black': '#FFFFFF',
+        'surface-navy': '#080B12',
+        'on-surface-navy': '#FFFFFF',
+        'surface-card': '#151A24',
+        'on-surface-card': '#FFFFFF',
+        'surface-elevated': '#202735',
+        'on-surface-elevated': '#FFFFFF',
+        'surface-nav': '#0E121B',
+        'on-surface-nav': '#FFFFFF',
+        'text-muted': '#A8B1C0',
+        'text-dim': '#7E8899',
+        'remote-red': '#D91E42',
+        'on-remote-red': '#FFFFFF',
+        'connect-pink': '#F52D72',
+        'mirror-blue': '#0668DC',
+        'on-mirror-blue': '#FFFFFF',
+        'mirror-blue-mid': '#0878F9',
+        'mirror-blue-bright': '#13C9E8',
+        'status-green': '#22C55E',
+        'icon-purple': '#A855F7',
+        'icon-teal': '#0D9488',
+        'icon-amber': '#F59E0B',
+        'icon-orange': '#EA580C',
+        'icon-lime': '#65A30D',
+        'grad-photos-from': '#4C1D95',
+        'grad-photos-to': '#9D174D',
+        'grad-videos-from': '#312E81',
+        'grad-videos-to': '#1E40AF',
+        'grad-camera-from': '#115E59',
+        'grad-camera-to': '#065F46',
+        'grad-slider-from': '#7C2D12',
+        'grad-slider-to': '#92400E',
+        'grad-online-from': '#9A3412',
+        'grad-online-to': '#9F1239',
+        'grad-web-from': '#14532D',
+        'grad-web-to': '#065F46',
+        'border-subtle': '#202735',
+        'border-hairline': '#202735',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        '3xl': '32px',
+      },
+      fontFamily: {
+        'display': ['"Afacad Flux"', 'sans-serif'],
+        'headline': ['"Afacad Flux"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['34px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'tap': '100ms',
+        'panel-switch': '200ms',
+      },
+      transitionDelay: {
+        'tap': '0ms',
+        'panel-switch': '0ms',
+      },
+      transitionTimingFunction: {
+        'tap': 'ease-out',
+        'panel-switch': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@400..800&amp;family=Instrument+Sans:wght@400..700&amp;family=Source+Code+Pro:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0..1,0&amp;display=block" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <style>
+    .material-symbols-rounded { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    .ripple-host { position: relative; overflow: hidden; -webkit-tap-highlight-color: transparent; }
+    .ripple-wave { position: absolute; border-radius: 9999px; background-color: rgba(255, 255, 255, 0.28); transform: scale(0); opacity: 1; pointer-events: none; animation: ripple-anim 450ms ease-out forwards; }
+    @keyframes ripple-anim { to { transform: scale(2.8); opacity: 0; } }
+  </style>
+</head>
+<body class="bg-surface-black text-on-surface-black font-body">
+  <div class="min-h-[884px] w-full max-w-md mx-auto bg-surface-black flex flex-col justify-between" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top Header -->
+    <header class="px-xl pt-lg pb-sm flex items-center justify-between gap-md">
+      <button id="power-btn" type="button" aria-label="Power" class="ripple-host w-12 h-12 rounded-full flex items-center justify-center text-remote-red transition-transform duration-tap ease-tap active:scale-90 hover:bg-surface-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-remote-red">
+        <i data-lucide="power" class="w-6 h-6"></i>
+      </button>
+
+      <div class="flex flex-col items-center gap-xs">
+        <span id="device-title" data-design-text-token="title-sm" class="font-title text-title-sm text-text-muted">LG TV Remote 4324</span>
+      </div>
+
+      <a href="../connect-device/ConnectDevice.html" aria-label="Connect TV device" class="ripple-host inline-flex items-center justify-center w-12 h-12 rounded-full bg-surface-card text-on-surface-card border border-border-subtle transition-transform duration-tap ease-tap active:scale-90 hover:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-surface-card">
+        <i data-lucide="radio" class="w-5 h-5"></i>
+      </a>
+    </header>
+
+    <!-- Main Remote Body -->
+    <main class="flex-1 flex flex-col items-center justify-evenly px-lg py-sm gap-md">
+
+      <!-- Three-Option Mode Selector -->
+      <div role="tablist" aria-label="Remote input mode" class="inline-flex items-center gap-xs p-xs rounded-full bg-surface-card border border-border-subtle">
+        <button type="button" role="tab" aria-selected="true" data-mode="dpad" aria-label="Directional pad mode" class="ripple-host mode-tab w-12 h-12 rounded-full bg-surface-elevated text-on-surface-black flex items-center justify-center transition-transform duration-tap ease-tap active:scale-95">
+          <span class="material-symbols-rounded text-title-lg" aria-hidden="true">gamepad</span>
+        </button>
+        <button type="button" role="tab" aria-selected="false" data-mode="touchpad" aria-label="Touchpad mode" class="ripple-host mode-tab w-12 h-12 rounded-full text-text-muted flex items-center justify-center transition-transform duration-tap ease-tap active:scale-95 hover:text-on-surface-black">
+          <span class="material-symbols-rounded text-title-lg" aria-hidden="true">touch_app</span>
+        </button>
+        <button type="button" role="tab" aria-selected="false" data-mode="numpad" aria-label="Numeric keypad mode" class="ripple-host mode-tab w-12 h-12 rounded-full text-text-muted flex items-center justify-center transition-transform duration-tap ease-tap active:scale-95 hover:text-on-surface-black">
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm">123</span>
+        </button>
+      </div>
+
+      <!-- Panel 1: Directional Pad + Curved VL / CH Rockers -->
+      <section id="panel-dpad" class="w-full flex items-center justify-center">
+        <div class="relative w-80 h-64 flex items-center justify-center">
+          <div class="absolute top-5 left-1/2 -translate-x-1/2 w-48 h-48 rounded-full bg-remote-red/15 blur-xl pointer-events-none" aria-hidden="true"></div>
+          <!-- Hardware SVG Backdrop for Curved Rockers & Red 4-Quadrant Ring (320x256 1:1 px) -->
+          <svg viewBox="0 0 320 256" class="w-full h-full overflow-visible" role="group" aria-label="Remote directional pad and volume channel controls">
+            <!-- Left Curved Volume Rocker (VL) -->
+            <path d="M 26 132 A 128 128 0 0 0 100 234 L 114 202 A 96 96 0 0 1 60 132 Z" class="fill-surface-card stroke-border-subtle" stroke-width="1.5" stroke-linejoin="round"></path>
+            <text x="64" y="188" class="fill-text-muted font-label text-label-sm pointer-events-none" text-anchor="middle">VL</text>
+
+            <!-- Right Curved Channel Rocker (CH) -->
+            <path d="M 294 132 A 128 128 0 0 1 220 234 L 206 202 A 96 96 0 0 0 260 132 Z" class="fill-surface-card stroke-border-subtle" stroke-width="1.5" stroke-linejoin="round"></path>
+            <text x="256" y="188" class="fill-text-muted font-label text-label-sm pointer-events-none" text-anchor="middle">CH</text>
+
+            <!-- Large Circular RED Directional Pad (Centered at 160, 112) -->
+            <g transform="translate(160, 112)">
+              <path id="dpad-up" d="M -65 -65 A 92 92 0 0 1 65 -65 L 28 -28 A 40 40 0 0 0 -28 -28 Z" class="fill-remote-red stroke-surface-black cursor-pointer transition-opacity duration-tap hover:opacity-90 active:opacity-75" stroke-width="2.5"></path>
+              <path id="dpad-right" d="M 65 -65 A 92 92 0 0 1 65 65 L 28 28 A 40 40 0 0 0 28 -28 Z" class="fill-remote-red stroke-surface-black cursor-pointer transition-opacity duration-tap hover:opacity-90 active:opacity-75" stroke-width="2.5"></path>
+              <path id="dpad-down" d="M 65 65 A 92 92 0 0 1 -65 65 L -28 28 A 40 40 0 0 0 28 28 Z" class="fill-remote-red stroke-surface-black cursor-pointer transition-opacity duration-tap hover:opacity-90 active:opacity-75" stroke-width="2.5"></path>
+              <path id="dpad-left" d="M -65 65 A 92 92 0 0 1 -65 -65 L -28 -28 A 40 40 0 0 0 -28 28 Z" class="fill-remote-red stroke-surface-black cursor-pointer transition-opacity duration-tap hover:opacity-90 active:opacity-75" stroke-width="2.5"></path>
+            </g>
+          </svg>
+
+          <!-- Real Lucide Icon Overlays + 48dp Non-Overlapping Touch Targets -->
+          <!-- D-Pad Up (center y=48) -->
+          <button type="button" id="dpad-up-btn" aria-label="Up" class="ripple-host absolute top-6 left-1/2 -translate-x-1/2 w-12 h-12 rounded-full flex items-center justify-center text-on-remote-red transition-transform duration-tap active:scale-90">
+            <i data-lucide="chevron-up" class="w-5 h-5"></i>
+          </button>
+          <!-- D-Pad Down (center y=176) -->
+          <button type="button" id="dpad-down-btn" aria-label="Down" class="ripple-host absolute bottom-14 left-1/2 -translate-x-1/2 w-12 h-12 rounded-full flex items-center justify-center text-on-remote-red transition-transform duration-tap active:scale-90">
+            <i data-lucide="chevron-down" class="w-5 h-5"></i>
+          </button>
+          <!-- D-Pad Left (center x=92, y=112) -->
+          <button type="button" id="dpad-left-btn" aria-label="Left" class="ripple-host absolute top-20 translate-y-2 left-16 translate-x-1 w-12 h-12 rounded-full flex items-center justify-center text-on-remote-red transition-transform duration-tap active:scale-90">
+            <i data-lucide="chevron-left" class="w-5 h-5"></i>
+          </button>
+          <!-- D-Pad Right (center x=228, y=112) -->
+          <button type="button" id="dpad-right-btn" aria-label="Right" class="ripple-host absolute top-20 translate-y-2 right-16 -translate-x-1 w-12 h-12 rounded-full flex items-center justify-center text-on-remote-red transition-transform duration-tap active:scale-90">
+            <i data-lucide="chevron-right" class="w-5 h-5"></i>
+          </button>
+          <!-- Center OK Button (center 160, 112) -->
+          <button type="button" id="dpad-ok" aria-label="OK" class="ripple-host absolute top-20 left-1/2 -translate-x-1/2 w-16 h-16 rounded-full bg-surface-card border-4 border-surface-black text-on-surface-black flex items-center justify-center transition-transform duration-tap active:scale-90 hover:bg-surface-elevated">
+            <span data-design-text-token="title-lg" class="font-title text-title-lg">OK</span>
+          </button>
+
+          <!-- Volume + / - Touch Targets (48x48) -->
+          <button type="button" id="btn-vol-up" aria-label="Volume Up" class="ripple-host absolute bottom-20 left-5 w-12 h-12 rounded-full flex items-center justify-center text-on-surface-black transition-transform duration-tap active:scale-90">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+          </button>
+          <button type="button" id="btn-vol-down" aria-label="Volume Down" class="ripple-host absolute bottom-4 left-16 w-12 h-12 rounded-full flex items-center justify-center text-on-surface-black transition-transform duration-tap active:scale-90">
+            <i data-lucide="minus" class="w-4 h-4"></i>
+          </button>
+
+          <!-- Channel + / - Touch Targets (48x48) -->
+          <button type="button" id="btn-ch-up" aria-label="Channel Up" class="ripple-host absolute bottom-20 right-5 w-12 h-12 rounded-full flex items-center justify-center text-on-surface-black transition-transform duration-tap active:scale-90">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+          </button>
+          <button type="button" id="btn-ch-down" aria-label="Channel Down" class="ripple-host absolute bottom-4 right-16 w-12 h-12 rounded-full flex items-center justify-center text-on-surface-black transition-transform duration-tap active:scale-90">
+            <i data-lucide="minus" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </section>
+
+      <!-- Panel 2: Touchpad Mode (Hidden by default) -->
+      <section id="panel-touchpad" class="hidden w-full max-w-xs">
+        <div id="touchpad-surface" role="button" tabindex="0" aria-label="Touchpad area" class="ripple-host w-full h-56 rounded-lg bg-surface-card border border-border-subtle flex flex-col items-center justify-center gap-sm cursor-pointer active:scale-95 transition-transform duration-tap">
+          <span class="material-symbols-rounded text-display-lg-mobile text-text-muted" aria-hidden="true">touch_app</span>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-muted">Swipe to navigate, tap to select</span>
+        </div>
+      </section>
+
+      <!-- Panel 3: Numpad Mode (Hidden by default) -->
+      <section id="panel-numpad" class="hidden w-full max-w-xs">
+        <div class="grid grid-cols-3 gap-md">
+          <button type="button" data-key="1" class="ripple-host num-key h-12 rounded-md bg-surface-card border border-border-subtle text-on-surface-card font-mono text-title-md hover:bg-surface-elevated active:scale-95"><span data-design-text-token="title-md">1</span></button>
+          <button type="button" data-key="2" class="ripple-host num-key h-12 rounded-md bg-surface-card border border-border-subtle text-on-surface-card font-mono text-title-md hover:bg-surface-elevated active:scale-95"><span data-design-text-token="title-md">2</span></button>
+          <button type="button" data-key="3" class="ripple-host num-key h-12 rounded-md bg-surface-card border border-border-subtle text-on-surface-card font-mono text-title-md hover:bg-surface-elevated active:scale-95"><span data-design-text-token="title-md">3</span></button>
+          <button type="button" data-key="4" class="ripple-host num-key h-12 rounded-md bg-surface-card border border-border-subtle text-on-surface-card font-mono text-title-md hover:bg-surface-elevated active:scale-95"><span data-design-text-token="title-md">4</span></button>
+          <button type="button" data-key="5" class="ripple-host num-key h-12 rounded-md bg-surface-card border border-border-subtle text-on-surface-card font-mono text-title-md hover:bg-surface-elevated active:scale-95"><span data-design-text-token="title-md">5</span></button>
+          <button type="button" data-key="6" class="ripple-host num-key h-12 rounded-md bg-surface-card border border-border-subtle text-on-surface-card font-mono text-title-md hover:bg-surface-elevated active:scale-95"><span data-design-text-token="title-md">6</span></button>
+          <button type="button" data-key="7" class="ripple-host num-key h-12 rounded-md bg-surface-card border border-border-subtle text-on-surface-card font-mono text-title-md hover:bg-surface-elevated active:scale-95"><span data-design-text-token="title-md">7</span></button>
+          <button type="button" data-key="8" class="ripple-host num-key h-12 rounded-md bg-surface-card border border-border-subtle text-on-surface-card font-mono text-title-md hover:bg-surface-elevated active:scale-95"><span data-design-text-token="title-md">8</span></button>
+          <button type="button" data-key="9" class="ripple-host num-key h-12 rounded-md bg-surface-card border border-border-subtle text-on-surface-card font-mono text-title-md hover:bg-surface-elevated active:scale-95"><span data-design-text-token="title-md">9</span></button>
+          <button type="button" data-key="-" class="ripple-host num-key h-12 rounded-md bg-surface-card border border-border-subtle text-on-surface-card font-mono text-title-md hover:bg-surface-elevated active:scale-95"><span data-design-text-token="title-md">-</span></button>
+          <button type="button" data-key="0" class="ripple-host num-key h-12 rounded-md bg-surface-card border border-border-subtle text-on-surface-card font-mono text-title-md hover:bg-surface-elevated active:scale-95"><span data-design-text-token="title-md">0</span></button>
+          <button type="button" data-key="List" class="ripple-host num-key h-12 rounded-md bg-surface-card border border-border-subtle text-on-surface-card font-label text-label-md hover:bg-surface-elevated active:scale-95"><span data-design-text-token="label-md">LIST</span></button>
+        </div>
+      </section>
+
+      <!-- Two Rows of Four Circular Function Buttons -->
+      <section aria-label="Function buttons" class="w-full max-w-xs grid grid-cols-4 gap-lg place-items-center">
+        <!-- Row 1: Color / Palette -->
+        <button type="button" data-action="Color Options" aria-label="Color buttons" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" class="ripple-host remote-fn inline-flex items-center justify-center w-14 h-14 rounded-full bg-surface-card text-on-surface-card border border-border-subtle transition-transform duration-tap ease-tap active:scale-90 hover:bg-surface-elevated">
+          <i data-lucide="palette" class="w-5 h-5 text-icon-amber"></i>
+        </button>
+
+        <!-- Row 1: Back -->
+        <button type="button" data-action="Back" aria-label="Back" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" class="ripple-host remote-fn inline-flex items-center justify-center w-14 h-14 rounded-full bg-surface-card text-on-surface-card border border-border-subtle transition-transform duration-tap ease-tap active:scale-90 hover:bg-surface-elevated">
+          <i data-lucide="arrow-left" class="w-5 h-5"></i>
+        </button>
+
+        <!-- Row 1: Home (Links to Home Dashboard) -->
+        <a href="../home-dashboard/HomeDashboard.html" aria-label="Home Dashboard" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" class="ripple-host inline-flex items-center justify-center w-14 h-14 rounded-full bg-surface-card text-on-surface-card border border-border-subtle transition-transform duration-tap ease-tap active:scale-90 hover:bg-surface-elevated">
+          <i data-lucide="home" class="w-5 h-5"></i>
+        </a>
+
+        <!-- Row 1: Voice / Mic -->
+        <button type="button" data-action="Voice Search" aria-label="Voice control" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" class="ripple-host remote-fn inline-flex items-center justify-center w-14 h-14 rounded-full bg-surface-card text-on-surface-card border border-icon-purple transition-transform duration-tap ease-tap active:scale-90 hover:bg-surface-elevated">
+          <i data-lucide="mic" class="w-5 h-5"></i>
+        </button>
+
+        <!-- Row 2: Mute -->
+        <button type="button" data-action="Mute" aria-label="Mute audio" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" class="ripple-host remote-fn inline-flex items-center justify-center w-14 h-14 rounded-full bg-surface-card text-on-surface-card border border-border-subtle transition-transform duration-tap ease-tap active:scale-90 hover:bg-surface-elevated">
+          <i data-lucide="volume-x" class="w-5 h-5"></i>
+        </button>
+
+        <!-- Row 2: Source / Input -->
+        <button type="button" data-action="Input Source" aria-label="Input source" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" class="ripple-host remote-fn inline-flex items-center justify-center w-14 h-14 rounded-full bg-surface-card text-on-surface-card border border-border-subtle transition-transform duration-tap ease-tap active:scale-90 hover:bg-surface-elevated">
+          <i data-lucide="log-in" class="w-5 h-5"></i>
+        </button>
+
+        <!-- Row 2: Menu / List -->
+        <button type="button" data-action="TV Menu" aria-label="Menu" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" class="ripple-host remote-fn inline-flex items-center justify-center w-14 h-14 rounded-full bg-surface-card text-on-surface-card border border-border-subtle transition-transform duration-tap ease-tap active:scale-90 hover:bg-surface-elevated">
+          <i data-lucide="menu" class="w-5 h-5"></i>
+        </button>
+
+        <!-- Row 2: Keyboard -->
+        <button type="button" data-action="On-Screen Keyboard" aria-label="Keyboard" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" class="ripple-host remote-fn inline-flex items-center justify-center w-14 h-14 rounded-full bg-surface-card text-on-surface-card border border-border-subtle transition-transform duration-tap ease-tap active:scale-90 hover:bg-surface-elevated">
+          <i data-lucide="keyboard" class="w-5 h-5"></i>
+        </button>
+      </section>
+
+    </main>
+
+    <!-- Feedback Toast (Hidden by default) -->
+    <div id="remote-toast" class="hidden fixed bottom-24 left-1/2 -translate-x-1/2 px-lg py-sm rounded-full bg-surface-elevated border border-border-subtle text-on-surface-elevated z-20">
+      <span id="remote-toast-text" data-design-text-token="label-md" class="font-label text-label-md">Signal sent</span>
+    </div>
+
+    <!-- Bottom Navigation -->
+    <nav aria-label="Primary navigation" class="bg-surface-nav border-t border-border-subtle px-xl py-sm grid grid-cols-3 items-center">
+      <a href="TVRemote.html" aria-current="page" class="ripple-host h-12 flex flex-col items-center justify-center gap-xs text-on-surface-nav rounded-sm">
+        <i data-lucide="smartphone" class="w-5 h-5"></i>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">TV Remote</span>
+      </a>
+
+      <a href="../home-dashboard/HomeDashboard.html" class="ripple-host h-12 flex flex-col items-center justify-center gap-xs text-text-muted hover:text-on-surface-nav transition-colors duration-tap rounded-sm">
+        <i data-lucide="layout-grid" class="w-5 h-5"></i>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Apps</span>
+      </a>
+
+      <a href="../connect-device/ConnectDevice.html" class="ripple-host h-12 flex flex-col items-center justify-center gap-xs text-text-muted hover:text-on-surface-nav transition-colors duration-tap rounded-sm">
+        <i data-lucide="settings" class="w-5 h-5"></i>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Settings</span>
+      </a>
+    </nav>
+
+  </div>
+
+  <script>
+    (function () {
+      if (window.lucide) {
+        window.lucide.createIcons();
+      }
+
+      function spawnRipple(el, e) {
+        var rect = el.getBoundingClientRect();
+        var wave = document.createElement('span');
+        var size = Math.max(rect.width, rect.height);
+        wave.className = 'ripple-wave';
+        wave.style.width = size + 'px';
+        wave.style.height = size + 'px';
+        var x = (e && e.clientX) ? (e.clientX - rect.left - size / 2) : (rect.width / 2 - size / 2);
+        var y = (e && e.clientY) ? (e.clientY - rect.top - size / 2) : (rect.height / 2 - size / 2);
+        wave.style.left = x + 'px';
+        wave.style.top = y + 'px';
+        el.appendChild(wave);
+        setTimeout(function () { wave.remove(); }, 460);
+      }
+
+      document.querySelectorAll('.ripple-host').forEach(function (el) {
+        el.addEventListener('pointerdown', function (e) { spawnRipple(el, e); });
+      });
+
+      var toast = document.getElementById('remote-toast');
+      var toastText = document.getElementById('remote-toast-text');
+      var toastTimer;
+
+      function showFeedback(msg) {
+        toastText.textContent = msg;
+        toast.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          toast.classList.add('hidden');
+        }, 1200);
+      }
+
+      try {
+        var saved = localStorage.getItem('selectedTvName');
+        if (saved) {
+          document.getElementById('device-title').textContent = saved;
+        }
+      } catch (e) {}
+
+      // Mode switcher
+      var tabs = document.querySelectorAll('.mode-tab');
+      var panels = {
+        dpad: document.getElementById('panel-dpad'),
+        touchpad: document.getElementById('panel-touchpad'),
+        numpad: document.getElementById('panel-numpad')
+      };
+
+      tabs.forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          var mode = tab.getAttribute('data-mode');
+          tabs.forEach(function (t) {
+            t.classList.remove('bg-surface-elevated', 'text-on-surface-black');
+            t.classList.add('text-text-muted');
+            t.setAttribute('aria-selected', 'false');
+          });
+          tab.classList.add('bg-surface-elevated', 'text-on-surface-black');
+          tab.classList.remove('text-text-muted');
+          tab.setAttribute('aria-selected', 'true');
+
+          Object.keys(panels).forEach(function (key) {
+            panels[key].classList.toggle('hidden', key !== mode);
+          });
+        });
+      });
+
+      // Interactive remote buttons
+      document.getElementById('power-btn').addEventListener('click', function () { showFeedback('Power toggled'); });
+      document.getElementById('dpad-up').addEventListener('click', function () { showFeedback('Navigate Up'); });
+      document.getElementById('dpad-up-btn').addEventListener('click', function () { showFeedback('Navigate Up'); });
+      document.getElementById('dpad-right').addEventListener('click', function () { showFeedback('Navigate Right'); });
+      document.getElementById('dpad-right-btn').addEventListener('click', function () { showFeedback('Navigate Right'); });
+      document.getElementById('dpad-down').addEventListener('click', function () { showFeedback('Navigate Down'); });
+      document.getElementById('dpad-down-btn').addEventListener('click', function () { showFeedback('Navigate Down'); });
+      document.getElementById('dpad-left').addEventListener('click', function () { showFeedback('Navigate Left'); });
+      document.getElementById('dpad-left-btn').addEventListener('click', function () { showFeedback('Navigate Left'); });
+      document.getElementById('dpad-ok').addEventListener('click', function () { showFeedback('OK pressed'); });
+      document.getElementById('btn-vol-up').addEventListener('click', function () { showFeedback('Volume +'); });
+      document.getElementById('btn-vol-down').addEventListener('click', function () { showFeedback('Volume -'); });
+      document.getElementById('btn-ch-up').addEventListener('click', function () { showFeedback('Channel +'); });
+      document.getElementById('btn-ch-down').addEventListener('click', function () { showFeedback('Channel -'); });
+
+      document.querySelectorAll('.remote-fn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          showFeedback(btn.getAttribute('data-action'));
+        });
+      });
+
+      document.querySelectorAll('.num-key').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          showFeedback('Key ' + btn.getAttribute('data-key'));
+        });
+      });
+
+      document.getElementById('touchpad-surface').addEventListener('click', function () {
+        showFeedback('Touchpad tap');
+      });
+    })();
+  </script>
+
+
+</body></html>

@@ -75,6 +75,7 @@ class HomeViewModel(
 
     fun castSelectedMedia(
         startIndex: Int = 0,
+        isSlideshow: Boolean = false,
         onCastStarted: () -> Unit,
         onRequireDeviceConnection: () -> Unit
     ) {
@@ -89,7 +90,46 @@ class HomeViewModel(
         viewModelScope.launch {
             _isStartingCast.value = true
             _homeError.value = null
-            when (val res = castMediaUseCase(device, items, startIndex)) {
+            when (val res = castMediaUseCase(device, items, startIndex, isSlideshow = isSlideshow)) {
+                is AppResult.Success -> onCastStarted()
+                is AppResult.Error -> {
+                    _homeError.value = castManager.castError.value
+                        ?: CastError.PlaybackFailed(res.message)
+                }
+            }
+            _isStartingCast.value = false
+        }
+    }
+
+    fun castRemoteUrl(
+        remoteUrl: String,
+        displayName: String,
+        mimeType: String,
+        mediaType: MediaType,
+        relayBytesFallback: ByteArray? = null,
+        onCastStarted: () -> Unit,
+        onRequireDeviceConnection: () -> Unit
+    ) {
+        val device = connectedDevice.value
+        if (device == null) {
+            onRequireDeviceConnection()
+            return
+        }
+        if (_isStartingCast.value) return
+
+        viewModelScope.launch {
+            _isStartingCast.value = true
+            _homeError.value = null
+            when (
+                val res = castManager.startCastingRemoteUrl(
+                    device = device,
+                    remoteUrl = remoteUrl,
+                    displayName = displayName,
+                    mimeType = mimeType,
+                    mediaType = mediaType,
+                    relayBytesFallback = relayBytesFallback
+                )
+            ) {
                 is AppResult.Success -> onCastStarted()
                 is AppResult.Error -> {
                     _homeError.value = castManager.castError.value

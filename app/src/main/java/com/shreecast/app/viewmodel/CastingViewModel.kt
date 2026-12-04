@@ -46,7 +46,12 @@ class CastingViewModel(
 
     fun nextMedia() {
         val current = activeSession.value ?: return
-        val next = (current.currentIndex + 1).coerceAtMost(current.mediaItems.lastIndex)
+        if (current.mediaItems.isEmpty()) return
+        val next = if (current.isSlideshowActive) {
+            (current.currentIndex + 1) % current.mediaItems.size
+        } else {
+            (current.currentIndex + 1).coerceAtMost(current.mediaItems.lastIndex)
+        }
         if (next != current.currentIndex) {
             viewModelScope.launch {
                 castManager.selectPlaylistIndex(next)
@@ -56,7 +61,12 @@ class CastingViewModel(
 
     fun previousMedia() {
         val current = activeSession.value ?: return
-        val prev = (current.currentIndex - 1).coerceAtLeast(0)
+        if (current.mediaItems.isEmpty()) return
+        val prev = if (current.isSlideshowActive) {
+            (current.currentIndex - 1 + current.mediaItems.size) % current.mediaItems.size
+        } else {
+            (current.currentIndex - 1).coerceAtLeast(0)
+        }
         if (prev != current.currentIndex) {
             viewModelScope.launch {
                 castManager.selectPlaylistIndex(prev)

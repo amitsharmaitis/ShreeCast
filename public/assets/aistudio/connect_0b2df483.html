@@ -1,0 +1,284 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Connect — Select TV Device</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface-black': '#080B12',
+        'on-surface-black': '#FFFFFF',
+        'surface-navy': '#080B12',
+        'on-surface-navy': '#FFFFFF',
+        'surface-card': '#151A24',
+        'on-surface-card': '#FFFFFF',
+        'surface-elevated': '#202735',
+        'on-surface-elevated': '#FFFFFF',
+        'surface-nav': '#0E121B',
+        'on-surface-nav': '#FFFFFF',
+        'text-muted': '#A8B1C0',
+        'text-dim': '#7E8899',
+        'remote-red': '#D91E42',
+        'on-remote-red': '#FFFFFF',
+        'connect-pink': '#F52D72',
+        'mirror-blue': '#0668DC',
+        'on-mirror-blue': '#FFFFFF',
+        'mirror-blue-mid': '#0878F9',
+        'mirror-blue-bright': '#13C9E8',
+        'status-green': '#22C55E',
+        'icon-purple': '#A855F7',
+        'icon-teal': '#0D9488',
+        'icon-amber': '#F59E0B',
+        'icon-orange': '#EA580C',
+        'icon-lime': '#65A30D',
+        'grad-photos-from': '#4C1D95',
+        'grad-photos-to': '#9D174D',
+        'grad-videos-from': '#312E81',
+        'grad-videos-to': '#1E40AF',
+        'grad-camera-from': '#115E59',
+        'grad-camera-to': '#065F46',
+        'grad-slider-from': '#7C2D12',
+        'grad-slider-to': '#92400E',
+        'grad-online-from': '#9A3412',
+        'grad-online-to': '#9F1239',
+        'grad-web-from': '#14532D',
+        'grad-web-to': '#065F46',
+        'border-subtle': '#202735',
+        'border-hairline': '#202735',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        '3xl': '32px',
+      },
+      fontFamily: {
+        'display': ['"Afacad Flux"', 'sans-serif'],
+        'headline': ['"Afacad Flux"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['34px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'tap': '100ms',
+        'panel-switch': '200ms',
+      },
+      transitionDelay: {
+        'tap': '0ms',
+        'panel-switch': '0ms',
+      },
+      transitionTimingFunction: {
+        'tap': 'ease-out',
+        'panel-switch': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@400..800&amp;family=Instrument+Sans:wght@400..700&amp;family=Source+Code+Pro:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0..1,0&amp;display=block" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <style>
+    .material-symbols-rounded { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    .ripple-host { position: relative; overflow: hidden; -webkit-tap-highlight-color: transparent; }
+    .ripple-wave { position: absolute; border-radius: 9999px; background-color: rgba(255, 255, 255, 0.25); transform: scale(0); opacity: 1; pointer-events: none; animation: ripple-anim 450ms ease-out forwards; }
+    @keyframes ripple-anim { to { transform: scale(2.8); opacity: 0; } }
+  </style>
+</head>
+<body class="bg-surface-black text-on-surface-black font-body">
+  <div class="min-h-[884px] w-full max-w-md mx-auto bg-surface-black px-xl pt-xl pb-24 flex flex-col gap-xl" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top Action Bar -->
+    <header class="flex items-center justify-between">
+      <button id="refresh-btn" type="button" aria-label="Refresh devices" class="ripple-host w-12 h-12 rounded-full flex items-center justify-center text-connect-pink transition-transform duration-panel-switch ease-panel-switch active:scale-90 hover:bg-surface-card">
+        <i id="refresh-icon" data-lucide="refresh-cw" class="w-6 h-6"></i>
+      </button>
+
+      <div class="flex items-center gap-sm">
+        <a href="../home-dashboard/HomeDashboard.html" aria-label="Casting preferences" class="ripple-host w-12 h-12 rounded-full flex items-center justify-center text-connect-pink transition-transform duration-tap ease-tap active:scale-90 hover:bg-surface-card">
+          <i data-lucide="sliders-horizontal" class="w-6 h-6"></i>
+        </a>
+
+        <a href="../tv-remote/TVRemote.html" aria-label="Remote settings" class="ripple-host w-12 h-12 rounded-full flex items-center justify-center text-connect-pink transition-transform duration-tap ease-tap active:scale-90 hover:bg-surface-card">
+          <i data-lucide="settings" class="w-6 h-6"></i>
+        </a>
+      </div>
+    </header>
+
+    <!-- Page Heading -->
+    <div>
+      <h1 data-design-text-token="display-lg-mobile" class="font-headline text-display-lg-mobile text-on-surface-black">Connect</h1>
+    </div>
+
+    <!-- Device List -->
+    <main>
+      <ul role="listbox" aria-label="Available TV devices" data-component-id="list-leading-icon" data-component-type="list" data-component-variant="with-leading-icon" class="rounded-lg bg-surface-card text-on-surface-card border border-border-subtle shadow-lg divide-y divide-border-hairline overflow-hidden">
+        <li>
+          <button type="button" role="option" aria-selected="true" data-tv="Living Room TV" class="ripple-host device-row w-full text-left px-xl py-xl flex items-center justify-between gap-lg bg-surface-elevated transition-colors duration-tap ease-tap hover:bg-surface-elevated active:scale-95">
+            <div class="flex items-center gap-lg">
+              <i data-lucide="tv" class="w-8 h-8 text-connect-pink shrink-0"></i>
+              <div class="flex flex-col gap-xs">
+                <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface-card">Living Room TV</span>
+                <span data-design-text-token="body-md" class="font-body text-body-md text-text-muted">Chromecast</span>
+              </div>
+            </div>
+            <i data-lucide="check" class="selection-check w-5 h-5 text-connect-pink shrink-0"></i>
+          </button>
+        </li>
+
+        <li>
+          <button type="button" role="option" aria-selected="false" data-tv="Guest Room TV" class="ripple-host device-row w-full text-left px-xl py-xl flex items-center justify-between gap-lg transition-colors duration-tap ease-tap hover:bg-surface-elevated active:scale-95">
+            <div class="flex items-center gap-lg">
+              <i data-lucide="tv" class="w-8 h-8 text-connect-pink shrink-0"></i>
+              <div class="flex flex-col gap-xs">
+                <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface-card">Guest Room TV</span>
+                <span data-design-text-token="body-md" class="font-body text-body-md text-text-muted">Fire TV Stick</span>
+              </div>
+            </div>
+            <i data-lucide="check" class="selection-check hidden w-5 h-5 text-connect-pink shrink-0"></i>
+          </button>
+        </li>
+
+        <li>
+          <button type="button" role="option" aria-selected="false" data-tv="Kitchen TV" class="ripple-host device-row w-full text-left px-xl py-xl flex items-center justify-between gap-lg transition-colors duration-tap ease-tap hover:bg-surface-elevated active:scale-95">
+            <div class="flex items-center gap-lg">
+              <i data-lucide="tv" class="w-8 h-8 text-connect-pink shrink-0"></i>
+              <div class="flex flex-col gap-xs">
+                <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface-card">Kitchen TV</span>
+                <span data-design-text-token="body-md" class="font-body text-body-md text-text-muted">Xiaomi Mi Box</span>
+              </div>
+            </div>
+            <i data-lucide="check" class="selection-check hidden w-5 h-5 text-connect-pink shrink-0"></i>
+          </button>
+        </li>
+      </ul>
+    </main>
+
+    <!-- Connect Toast -->
+    <div id="connect-toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 px-lg py-sm rounded-full bg-surface-elevated border border-border-subtle text-on-surface-elevated z-20">
+      <span id="connect-toast-text" data-design-text-token="label-md" class="font-label text-label-md">Scanning for TVs...</span>
+    </div>
+
+  </div>
+
+  <script>
+    (function () {
+      if (window.lucide) {
+        window.lucide.createIcons();
+      }
+
+      function spawnRipple(el, e) {
+        var rect = el.getBoundingClientRect();
+        var wave = document.createElement('span');
+        var size = Math.max(rect.width, rect.height);
+        wave.className = 'ripple-wave';
+        wave.style.width = size + 'px';
+        wave.style.height = size + 'px';
+        var x = (e && e.clientX) ? (e.clientX - rect.left - size / 2) : (rect.width / 2 - size / 2);
+        var y = (e && e.clientY) ? (e.clientY - rect.top - size / 2) : (rect.height / 2 - size / 2);
+        wave.style.left = x + 'px';
+        wave.style.top = y + 'px';
+        el.appendChild(wave);
+        setTimeout(function () { wave.remove(); }, 460);
+      }
+
+      document.querySelectorAll('.ripple-host').forEach(function (el) {
+        el.addEventListener('pointerdown', function (e) { spawnRipple(el, e); });
+      });
+
+      var toast = document.getElementById('connect-toast');
+      var toastText = document.getElementById('connect-toast-text');
+      var toastTimer;
+
+      function showToast(msg) {
+        toastText.textContent = msg;
+        toast.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          toast.classList.add('hidden');
+        }, 1200);
+      }
+
+      var rows = document.querySelectorAll('.device-row');
+      function setSelectedRow(activeRow) {
+        rows.forEach(function (r) {
+          var isMatch = r === activeRow;
+          r.setAttribute('aria-selected', isMatch ? 'true' : 'false');
+          r.classList.toggle('bg-surface-elevated', isMatch);
+          var check = r.querySelector('.selection-check');
+          if (check) {
+            check.classList.toggle('hidden', !isMatch);
+          }
+        });
+      }
+
+      try {
+        var saved = localStorage.getItem('selectedTvName');
+        if (saved) {
+          rows.forEach(function (r) {
+            if (r.getAttribute('data-tv') === saved) {
+              setSelectedRow(r);
+            }
+          });
+        }
+      } catch (e) {}
+
+      var refreshBtn = document.getElementById('refresh-btn');
+      var refreshIcon = document.getElementById('refresh-icon');
+      refreshBtn.addEventListener('click', function () {
+        refreshIcon.classList.add('animate-spin');
+        showToast('Scanning for nearby TVs...');
+        setTimeout(function () {
+          refreshIcon.classList.remove('animate-spin');
+        }, 700);
+      });
+
+      rows.forEach(function (row) {
+        row.addEventListener('click', function () {
+          var tvName = row.getAttribute('data-tv');
+          setSelectedRow(row);
+          try {
+            localStorage.setItem('selectedTvName', tvName);
+          } catch (e) {}
+          showToast('Connected to ' + tvName);
+          setTimeout(function () {
+            window.location.href = '../home-dashboard/HomeDashboard.html';
+          }, 420);
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

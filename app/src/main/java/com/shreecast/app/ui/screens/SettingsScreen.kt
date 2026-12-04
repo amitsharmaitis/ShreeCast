@@ -123,6 +123,17 @@ fun SettingsScreen(
                         onValueChange = { viewModel.setDiscoveryTimeout(it.roundToInt()) },
                         valueRange = 5f..25f
                     )
+
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Text(
+                        text = "Photo Slideshow Interval (${settings.slideshowIntervalSeconds}s)",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Slider(
+                        value = settings.slideshowIntervalSeconds.toFloat(),
+                        onValueChange = { viewModel.setSlideshowInterval(it.roundToInt()) },
+                        valueRange = 3f..30f
+                    )
                 }
             }
 

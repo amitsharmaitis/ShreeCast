@@ -1,5 +1,8 @@
 package com.shreecast.app.ui.screens
 
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,21 +22,24 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.BurstMode
+import androidx.compose.material.icons.filled.CastConnected
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
-import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -43,6 +49,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -53,10 +60,17 @@ import com.shreecast.app.domain.model.TransportState
 import com.shreecast.app.ui.components.ShreeCard
 import com.shreecast.app.ui.components.ShreePrimaryButton
 import com.shreecast.app.ui.components.formatDurationMs
-import com.shreecast.app.ui.theme.ShreeAccentTeal
-import com.shreecast.app.ui.theme.ShreeError
-import com.shreecast.app.ui.theme.ShreeSecondaryBlue
+import com.shreecast.app.ui.theme.GradSliderFrom
+import com.shreecast.app.ui.theme.MirrorBlue
+import com.shreecast.app.ui.theme.RemoteRed
+import com.shreecast.app.ui.theme.StatusGreen
+import com.shreecast.app.ui.theme.SurfaceElevated
+import com.shreecast.app.ui.theme.TextMuted
 import com.shreecast.app.viewmodel.CastingViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.net.HttpURLConnection
+import java.net.URL
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -106,13 +120,13 @@ fun CastingScreen(
                                 modifier = Modifier
                                     .size(8.dp)
                                     .clip(CircleShape)
-                                    .background(ShreeAccentTeal)
+                                    .background(StatusGreen)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = session?.device?.friendlyName ?: "TV Renderer",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = ShreeAccentTeal
+                                color = StatusGreen
                             )
                         }
                     }
@@ -136,6 +150,26 @@ fun CastingScreen(
             return@Scaffold
         }
 
+        val uriStr = currentMedia.uri.toString()
+        val isRemoteHttpImage = currentMedia.mediaType == MediaType.PHOTO &&
+            (uriStr.startsWith("http://", ignoreCase = true) || uriStr.startsWith("https://", ignoreCase = true))
+
+        var remoteBitmap by remember(uriStr) { mutableStateOf<Bitmap?>(null) }
+        if (isRemoteHttpImage) {
+            LaunchedEffect(uriStr) {
+                remoteBitmap = withContext(Dispatchers.IO) {
+                    runCatching {
+                        val conn = (URL(uriStr).openConnection() as HttpURLConnection).apply {
+                            connectTimeout = 6_000
+                            readTimeout = 8_000
+                            setRequestProperty("User-Agent", "ShreeCast/1.0")
+                        }
+                        conn.inputStream.use { BitmapFactory.decodeStream(it) }
+                    }.getOrNull()
+                }
+            }
+        }
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -145,15 +179,77 @@ fun CastingScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             ShreeCard(modifier = Modifier.fillMaxWidth()) {
-                AsyncImage(
-                    model = currentMedia.uri,
-                    contentDescription = currentMedia.displayName,
-                    contentScale = ContentScale.Crop,
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .aspectRatio(16f / 10f)
                         .clip(RoundedCornerShape(16.dp))
-                )
+                        .background(SurfaceElevated),
+                    contentAlignment = Alignment.Center
+                ) {
+                    when {
+                        isRemoteHttpImage && remoteBitmap != null -> {
+                            Image(
+                                bitmap = remoteBitmap!!.asImageBitmap(),
+                                contentDescription = currentMedia.displayName,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
+                        uriStr.startsWith("http://", ignoreCase = true) || uriStr.startsWith("https://", ignoreCase = true) -> {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Icon(
+                                    imageVector = Icons.Default.CastConnected,
+                                    contentDescription = null,
+                                    tint = MirrorBlue,
+                                    modifier = Modifier.size(48.dp)
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Text(
+                                    text = "Streaming Web Media",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = TextMuted
+                                )
+                            }
+                        }
+                        else -> {
+                            AsyncImage(
+                                model = currentMedia.uri,
+                                contentDescription = currentMedia.displayName,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
+                    }
+
+                    if (session?.isSlideshowActive == true) {
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = GradSliderFrom.copy(alpha = 0.9f),
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(10.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.BurstMode,
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = "Slideshow ${(session?.currentIndex ?: 0) + 1}/${session?.mediaItems?.size ?: 1}",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = Color.White
+                                )
+                            }
+                        }
+                    }
+                }
             }
 
             Column(
@@ -166,8 +262,13 @@ fun CastingScreen(
                     maxLines = 2
                 )
                 Spacer(modifier = Modifier.height(4.dp))
+                val stateLabel = if (session?.isSlideshowActive == true && playback.transportState == TransportState.PAUSED) {
+                    "SLIDESHOW PAUSED"
+                } else {
+                    playback.transportState.name
+                }
                 Text(
-                    text = "${currentMedia.mimeType} · ${playback.transportState.name}",
+                    text = "${currentMedia.mimeType} · $stateLabel",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -209,7 +310,6 @@ fun CastingScreen(
                 }
             }
 
-            // Playback controls row
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceEvenly,
@@ -218,7 +318,7 @@ fun CastingScreen(
                 if ((session?.mediaItems?.size ?: 0) > 1) {
                     IconButton(
                         onClick = { viewModel.previousMedia() },
-                        enabled = (session?.currentIndex ?: 0) > 0
+                        enabled = session?.isSlideshowActive == true || (session?.currentIndex ?: 0) > 0
                     ) {
                         Icon(Icons.Default.SkipPrevious, contentDescription = "Previous", modifier = Modifier.size(32.dp))
                     }
@@ -229,7 +329,7 @@ fun CastingScreen(
                     modifier = Modifier
                         .size(64.dp)
                         .clip(CircleShape)
-                        .background(ShreeSecondaryBlue)
+                        .background(MirrorBlue)
                 ) {
                     Icon(
                         imageVector = if (playback.transportState == TransportState.PLAYING) {
@@ -246,14 +346,13 @@ fun CastingScreen(
                 if ((session?.mediaItems?.size ?: 0) > 1) {
                     IconButton(
                         onClick = { viewModel.nextMedia() },
-                        enabled = (session?.currentIndex ?: 0) < (session?.mediaItems?.lastIndex ?: 0)
+                        enabled = session?.isSlideshowActive == true || (session?.currentIndex ?: 0) < (session?.mediaItems?.lastIndex ?: 0)
                     ) {
                         Icon(Icons.Default.SkipNext, contentDescription = "Next", modifier = Modifier.size(32.dp))
                     }
                 }
             }
 
-            // Volume slider when RenderingControl is supported and TV returned a volume value
             val volPercent = playback.volumePercent
             if (playback.canControlVolume && volPercent != null) {
                 ShreeCard(modifier = Modifier.fillMaxWidth()) {
@@ -293,7 +392,7 @@ fun CastingScreen(
 
             ShreePrimaryButton(
                 text = "Stop Casting",
-                containerColor = ShreeError,
+                containerColor = RemoteRed,
                 onClick = { viewModel.stopCasting(onStoppedNavigateHome) },
                 modifier = Modifier.fillMaxWidth()
             )

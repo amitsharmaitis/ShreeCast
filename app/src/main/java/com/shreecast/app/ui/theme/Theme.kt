@@ -8,12 +8,12 @@ import androidx.compose.runtime.Composable
 import com.shreecast.app.data.local.ThemeMode
 
 private val LightColorScheme = lightColorScheme(
-    primary = ShreeSecondaryBlue,
-    onPrimary = ShreeSurface,
+    primary = MirrorBlue,
+    onPrimary = TextPrimary,
     primaryContainer = ShreeSubtleBlue,
     onPrimaryContainer = ShreePrimaryBlue,
-    secondary = ShreeAccentTeal,
-    onSecondary = ShreeSurface,
+    secondary = ConnectPink,
+    onSecondary = TextPrimary,
     secondaryContainer = ShreeSubtleTeal,
     onSecondaryContainer = ShreePrimaryText,
     background = ShreeBackground,
@@ -23,31 +23,35 @@ private val LightColorScheme = lightColorScheme(
     surfaceVariant = ShreeBackground,
     onSurfaceVariant = ShreeSecondaryText,
     outline = ShreeBorder,
-    error = ShreeError,
-    onError = ShreeSurface
+    error = RemoteRed,
+    onError = TextPrimary
 )
 
 private val DarkColorScheme = darkColorScheme(
-    primary = ShreeSecondaryBlue,
-    onPrimary = ShreeDarkText,
-    primaryContainer = ShreePrimaryBlue,
-    onPrimaryContainer = ShreeDarkText,
-    secondary = ShreeAccentTeal,
-    onSecondary = ShreeDarkBackground,
-    background = ShreeDarkBackground,
-    onBackground = ShreeDarkText,
-    surface = ShreeDarkSurface,
-    onSurface = ShreeDarkText,
-    surfaceVariant = ShreeDarkBackground,
-    onSurfaceVariant = ShreeDarkSecondaryText,
-    outline = ShreeDarkBorder,
-    error = ShreeError,
-    onError = ShreeDarkText
+    primary = ConnectPink,
+    onPrimary = TextPrimary,
+    primaryContainer = SurfaceElevated,
+    onPrimaryContainer = TextPrimary,
+    secondary = MirrorBlue,
+    onSecondary = TextPrimary,
+    secondaryContainer = SurfaceElevated,
+    onSecondaryContainer = TextPrimary,
+    tertiary = StatusGreen,
+    onTertiary = TextPrimary,
+    background = SurfaceBlack,
+    onBackground = TextPrimary,
+    surface = SurfaceCard,
+    onSurface = TextPrimary,
+    surfaceVariant = SurfaceElevated,
+    onSurfaceVariant = TextMuted,
+    outline = BorderSubtle,
+    error = RemoteRed,
+    onError = TextPrimary
 )
 
 @Composable
 fun ShreeCastTheme(
-    themeMode: ThemeMode = ThemeMode.LIGHT,
+    themeMode: ThemeMode = ThemeMode.DARK,
     content: @Composable () -> Unit
 ) {
     val useDark = when (themeMode) {

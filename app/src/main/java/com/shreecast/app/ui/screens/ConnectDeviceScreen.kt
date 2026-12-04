@@ -7,6 +7,12 @@ import android.content.Intent
 import android.net.wifi.WifiNetworkSuggestion
 import android.os.Build
 import android.provider.Settings
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -21,21 +27,21 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -44,8 +50,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -55,8 +59,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -65,17 +69,17 @@ import com.shreecast.app.domain.model.AppUiState
 import com.shreecast.app.domain.model.CastDevice
 import com.shreecast.app.domain.model.QrScanResult
 import com.shreecast.app.domain.model.WifiSecurity
-import com.shreecast.app.ui.components.PhoneToTvIllustration
 import com.shreecast.app.ui.components.QrScannerDialog
 import com.shreecast.app.ui.components.ShreeCard
 import com.shreecast.app.ui.components.ShreePrimaryButton
-import com.shreecast.app.ui.theme.ShreeAccentTeal
-import com.shreecast.app.ui.theme.ShreeSecondaryBlue
-import com.shreecast.app.ui.theme.ShreeSubtleBlue
-import com.shreecast.app.ui.theme.ShreeWarning
+import com.shreecast.app.ui.theme.BorderSubtle
+import com.shreecast.app.ui.theme.ConnectPink
+import com.shreecast.app.ui.theme.IconAmber
+import com.shreecast.app.ui.theme.StatusGreen
+import com.shreecast.app.ui.theme.SurfaceCard
+import com.shreecast.app.ui.theme.SurfaceElevated
 import com.shreecast.app.viewmodel.ConnectDeviceViewModel
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ConnectDeviceScreen(
     viewModel: ConnectDeviceViewModel,
@@ -102,61 +106,123 @@ fun ConnectDeviceScreen(
         viewModel.startScan()
     }
 
-    val selectedDevice = devices.firstOrNull { it.udn == selectedUdn }
     val isConnecting = uiState is AppUiState.Connecting
+    val spinTransition = rememberInfiniteTransition(label = "refresh_spin")
+    val spinAngle by spinTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 900, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "refresh_angle"
+    )
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            TopAppBar(
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
-                ),
-                navigationIcon = {
-                    if (canNavigateBack) {
-                        IconButton(onClick = onBack) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                        }
-                    }
-                },
-                title = {
-                    Text(
-                        text = "Connect Device",
-                        style = MaterialTheme.typography.titleLarge,
-                        modifier = Modifier.fillMaxWidth(),
-                        textAlign = TextAlign.Center
-                    )
-                },
-                actions = {
-                    IconButton(onClick = { showHelpDialog = true }) {
-                        Icon(Icons.AutoMirrored.Filled.HelpOutline, contentDescription = "Connection help")
-                    }
-                }
-            )
-        }
+        containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .padding(horizontal = 20.dp, vertical = 12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+                .padding(horizontal = 20.dp, vertical = 16.dp)
         ) {
-            PhoneToTvIllustration()
-            Spacer(modifier = Modifier.height(16.dp))
+            // Top Action Bar matching Connect design reference
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    if (canNavigateBack) {
+                        IconButton(
+                            onClick = onBack,
+                            modifier = Modifier
+                                .size(48.dp)
+                                .clip(CircleShape)
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "Back",
+                                tint = ConnectPink
+                            )
+                        }
+                    }
+                    IconButton(
+                        onClick = { viewModel.startScan() },
+                        enabled = !isScanning && !isConnecting,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(CircleShape)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Refresh,
+                            contentDescription = "Refresh devices",
+                            tint = ConnectPink,
+                            modifier = Modifier
+                                .size(24.dp)
+                                .rotate(if (isScanning) spinAngle else 0f)
+                        )
+                    }
+                }
 
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    IconButton(
+                        onClick = { showQrScanner = true },
+                        enabled = !isConnecting,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(CircleShape)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.QrCodeScanner,
+                            contentDescription = "Scan QR code",
+                            tint = ConnectPink,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                    IconButton(
+                        onClick = { showHelpDialog = true },
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(CircleShape)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Tune,
+                            contentDescription = "Connection guide",
+                            tint = ConnectPink,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                    IconButton(
+                        onClick = onOpenSettings,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(CircleShape)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Settings,
+                            contentDescription = "Settings",
+                            tint = ConnectPink,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // Page Heading
             Text(
-                text = "Connect your TV",
-                style = MaterialTheme.typography.headlineMedium,
-                color = ShreeSecondaryBlue,
-                textAlign = TextAlign.Center
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = "Select your device below and make sure it is connected to the same WiFi network as your phone.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center
+                text = "Connect",
+                style = MaterialTheme.typography.headlineLarge,
+                color = MaterialTheme.colorScheme.onBackground
             )
 
             networkStatus.troubleshootingHint?.let { hint ->
@@ -164,15 +230,15 @@ fun ConnectDeviceScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(ShreeWarning.copy(alpha = 0.14f))
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(IconAmber.copy(alpha = 0.14f))
                         .padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        Icons.Default.WarningAmber,
+                        imageVector = Icons.Default.WarningAmber,
                         contentDescription = null,
-                        tint = ShreeWarning,
+                        tint = IconAmber,
                         modifier = Modifier.size(20.dp)
                     )
                     Spacer(modifier = Modifier.width(10.dp))
@@ -189,15 +255,15 @@ fun ConnectDeviceScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(ShreeAccentTeal.copy(alpha = 0.12f))
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(StatusGreen.copy(alpha = 0.12f))
                         .padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
                         imageVector = Icons.Default.Wifi,
                         contentDescription = null,
-                        tint = ShreeAccentTeal,
+                        tint = StatusGreen,
                         modifier = Modifier.size(20.dp)
                     )
                     Spacer(modifier = Modifier.width(10.dp))
@@ -218,7 +284,7 @@ fun ConnectDeviceScreen(
                         )
                     }
                     TextButton(onClick = { launchWifiQrConnect(context, wifi) }) {
-                        Text("Join")
+                        Text("Join", color = ConnectPink)
                     }
                     IconButton(
                         onClick = { viewModel.dismissScannedWifi() },
@@ -233,71 +299,30 @@ fun ConnectDeviceScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(18.dp))
 
+            // Device List Container matching reference card (rounded-lg bg-surface-card border-subtle)
             ShreeCard(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(1f)
+                    .weight(1f, fill = false),
+                containerColor = MaterialTheme.colorScheme.surface,
+                cornerRadius = 20.dp
             ) {
-                Column(modifier = Modifier.fillMaxSize()) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 14.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "Available Devices (${devices.size})",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            IconButton(
-                                onClick = { showQrScanner = true },
-                                enabled = !isConnecting
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.QrCodeScanner,
-                                    contentDescription = "Scan QR code",
-                                    tint = ShreeSecondaryBlue
-                                )
-                            }
-                            IconButton(
-                                onClick = { viewModel.startScan() },
-                                enabled = !isScanning && !isConnecting
-                            ) {
-                                if (isScanning) {
-                                    CircularProgressIndicator(
-                                        modifier = Modifier.size(20.dp),
-                                        strokeWidth = 2.dp
-                                    )
-                                } else {
-                                    Icon(
-                                        Icons.Default.Refresh,
-                                        contentDescription = "Rescan devices",
-                                        tint = ShreeSecondaryBlue
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    if (isScanning) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    if (isScanning || isConnecting) {
                         LinearProgressIndicator(
                             modifier = Modifier.fillMaxWidth(),
-                            color = ShreeSecondaryBlue
+                            color = ConnectPink,
+                            trackColor = SurfaceElevated
                         )
-                    } else {
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
                     }
 
                     when {
                         uiState is AppUiState.CheckingPermissions -> {
                             Column(
                                 modifier = Modifier
-                                    .fillMaxSize()
+                                    .fillMaxWidth()
                                     .padding(24.dp),
                                 verticalArrangement = Arrangement.Center,
                                 horizontalAlignment = Alignment.CenterHorizontally
@@ -316,6 +341,7 @@ fun ConnectDeviceScreen(
                                 Spacer(modifier = Modifier.height(16.dp))
                                 ShreePrimaryButton(
                                     text = "Grant Permission",
+                                    containerColor = ConnectPink,
                                     onClick = onRequestPermission
                                 )
                             }
@@ -324,16 +350,16 @@ fun ConnectDeviceScreen(
                         devices.isEmpty() && !isScanning -> {
                             Column(
                                 modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(24.dp),
+                                    .fillMaxWidth()
+                                    .padding(28.dp),
                                 verticalArrangement = Arrangement.Center,
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
                                 Icon(
-                                    Icons.Default.Tv,
+                                    imageVector = Icons.Default.Tv,
                                     contentDescription = null,
                                     modifier = Modifier.size(44.dp),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                    tint = ConnectPink
                                 )
                                 Spacer(modifier = Modifier.height(12.dp))
                                 Text(
@@ -349,37 +375,73 @@ fun ConnectDeviceScreen(
                                 )
                                 Spacer(modifier = Modifier.height(16.dp))
                                 Row(
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     TextButton(onClick = { viewModel.startScan() }) {
-                                        Text("Rescan WiFi")
+                                        Text("Rescan WiFi", color = ConnectPink)
                                     }
                                     TextButton(onClick = { showQrScanner = true }) {
                                         Icon(
                                             imageVector = Icons.Default.QrCodeScanner,
                                             contentDescription = null,
                                             modifier = Modifier.size(16.dp),
-                                            tint = ShreeAccentTeal
+                                            tint = StatusGreen
                                         )
                                         Spacer(modifier = Modifier.width(6.dp))
-                                        Text("Scan QR", color = ShreeAccentTeal)
+                                        Text("Scan QR", color = StatusGreen)
                                     }
                                 }
                             }
                         }
 
+                        devices.isEmpty() && isScanning -> {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(28.dp),
+                                verticalArrangement = Arrangement.Center,
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Tv,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(40.dp),
+                                    tint = ConnectPink
+                                )
+                                Spacer(modifier = Modifier.height(10.dp))
+                                Text(
+                                    text = "Scanning for TVs...",
+                                    style = MaterialTheme.typography.titleMedium
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = "Searching your local WiFi network for compatible DLNA renderers.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+                        }
+
                         else -> {
-                            LazyColumn(modifier = Modifier.fillMaxSize()) {
-                                items(devices, key = { it.udn }) { device ->
+                            LazyColumn(modifier = Modifier.fillMaxWidth()) {
+                                itemsIndexed(devices, key = { _, item -> item.udn }) { index, device ->
+                                    if (index > 0) {
+                                        HorizontalDivider(color = BorderSubtle)
+                                    }
                                     DeviceRow(
                                         device = device,
                                         isSelected = device.udn == selectedUdn,
-                                        onClick = { viewModel.selectDevice(device) }
-                                    )
-                                    HorizontalDivider(
-                                        color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f),
-                                        modifier = Modifier.padding(horizontal = 16.dp)
+                                        enabled = !isConnecting,
+                                        onClick = {
+                                            viewModel.selectDevice(device)
+                                            if (device.capabilities.isDlnaCompatible) {
+                                                viewModel.connectSelected {
+                                                    onConnectedNavigateHome()
+                                                }
+                                            }
+                                        }
                                     )
                                 }
                             }
@@ -390,45 +452,52 @@ fun ConnectDeviceScreen(
 
             if (uiState is AppUiState.Error) {
                 val err = (uiState as AppUiState.Error).error
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(12.dp))
                 Text(
                     text = "${err.title}: ${err.message}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error,
-                    textAlign = TextAlign.Center
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
                 )
             } else if (qrErrorMessage != null) {
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(12.dp))
                 Text(
                     text = qrErrorMessage.orEmpty(),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error,
-                    textAlign = TextAlign.Center
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.weight(1f))
 
-            ShreePrimaryButton(
-                text = if (isConnecting) "Connecting..." else "Continue",
-                enabled = selectedDevice != null &&
-                    selectedDevice.capabilities.isDlnaCompatible &&
-                    !isConnecting,
-                onClick = { viewModel.connectSelected(onConnected = { onConnectedNavigateHome() }) },
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            TextButton(
-                onClick = onConnectLater,
-                enabled = !isConnecting
-            ) {
+            if (isConnecting) {
                 Text(
-                    text = "Connect Later",
-                    color = ShreeSecondaryBlue,
-                    fontWeight = FontWeight.Medium
+                    text = "Connecting to TV...",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
                 )
+                Spacer(modifier = Modifier.height(8.dp))
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center
+            ) {
+                TextButton(
+                    onClick = onConnectLater,
+                    enabled = !isConnecting
+                ) {
+                    Text(
+                        text = "Connect Later",
+                        color = ConnectPink,
+                        style = MaterialTheme.typography.labelLarge
+                    )
+                }
             }
         }
     }
@@ -436,6 +505,7 @@ fun ConnectDeviceScreen(
     if (showHelpDialog) {
         AlertDialog(
             onDismissRequest = { showHelpDialog = false },
+            containerColor = SurfaceCard,
             title = { Text("TV Connection Guide") },
             text = {
                 Text(
@@ -443,12 +513,12 @@ fun ConnectDeviceScreen(
                         "1. Turn on your Smart TV and ensure it is on the same WiFi router as this phone.\n" +
                         "2. Disable any active VPN or Guest WiFi isolation.\n" +
                         "3. Some Smart TVs require enabling DLNA / Content Sharing in TV network settings.\n" +
-                        "4. TVs without DLNA renderer support cannot be discovered here."
+                        "4. You can also tap the QR icon to scan a TV pairing QR or router Wi-Fi QR."
                 )
             },
             confirmButton = {
                 TextButton(onClick = { showHelpDialog = false }) {
-                    Text("Got it")
+                    Text("Got it", color = ConnectPink)
                 }
             },
             dismissButton = {
@@ -509,7 +579,6 @@ private fun launchWifiQrConnect(
             context.startActivity(intent)
             return
         } catch (_: Exception) {
-            // Fall through to Wi-Fi settings if device ROM blocks ACTION_WIFI_ADD_NETWORKS
         }
     }
 
@@ -523,59 +592,59 @@ private fun launchWifiQrConnect(
 private fun DeviceRow(
     device: CastDevice,
     isSelected: Boolean,
+    enabled: Boolean,
     onClick: () -> Unit
 ) {
-    val bgColor = if (isSelected) ShreeSubtleBlue.copy(alpha = 0.7f) else MaterialTheme.colorScheme.surface
+    val bgColor = if (isSelected) SurfaceElevated else MaterialTheme.colorScheme.surface
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .background(bgColor)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = 20.dp, vertical = 18.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Box(
-            modifier = Modifier
-                .size(40.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background(MaterialTheme.colorScheme.primaryContainer),
-            contentAlignment = Alignment.Center
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.weight(1f)
         ) {
             Icon(
                 imageVector = Icons.Default.Tv,
                 contentDescription = null,
-                tint = ShreeSecondaryBlue,
-                modifier = Modifier.size(22.dp)
+                tint = ConnectPink,
+                modifier = Modifier.size(30.dp)
             )
-        }
-        Spacer(modifier = Modifier.width(12.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = device.friendlyName,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            val statusSuffix = if (!device.capabilities.isDlnaCompatible) {
-                "Unsupported (No AVTransport)"
-            } else {
-                device.displaySubtitle
-            }
-            Text(
-                text = statusSuffix,
-                style = MaterialTheme.typography.bodySmall,
-                color = if (device.capabilities.isDlnaCompatible) {
-                    MaterialTheme.colorScheme.onSurfaceVariant
+            Spacer(modifier = Modifier.width(16.dp))
+            Column {
+                Text(
+                    text = device.friendlyName,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                val subtitle = if (!device.capabilities.isDlnaCompatible) {
+                    "Unsupported (No AVTransport service)"
                 } else {
-                    MaterialTheme.colorScheme.error
+                    device.displaySubtitle
                 }
-            )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (device.capabilities.isDlnaCompatible) {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    } else {
+                        MaterialTheme.colorScheme.error
+                    }
+                )
+            }
         }
         if (isSelected) {
             Icon(
                 imageVector = Icons.Default.Check,
                 contentDescription = "Selected",
-                tint = ShreeSecondaryBlue,
-                modifier = Modifier.size(22.dp)
+                tint = ConnectPink,
+                modifier = Modifier.size(20.dp)
             )
         }
     }

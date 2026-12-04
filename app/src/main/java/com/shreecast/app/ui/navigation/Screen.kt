@@ -8,4 +8,8 @@ sealed class Screen(val route: String) {
     data object PhotoPicker : Screen("photo_picker")
     data object Casting : Screen("casting")
     data object Settings : Screen("settings")
+    data object OnlineImages : Screen("online_images")
+    data object WebCasting : Screen("web_casting")
+    data object CameraCast : Screen("camera_cast")
+    data object ScreenMirror : Screen("screen_mirror")
 }

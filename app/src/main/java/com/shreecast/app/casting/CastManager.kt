@@ -1,5 +1,6 @@
 package com.shreecast.app.casting
 
+import android.net.Uri
 import com.shreecast.app.core.common.AppLogger
 import com.shreecast.app.core.common.AppResult
 import com.shreecast.app.data.local.DataStoreManager
@@ -21,6 +22,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -31,9 +33,10 @@ import java.util.UUID
  * Coordinates the end-to-end casting lifecycle:
  * 1. Stops any previous active session cleanly.
  * 2. Validates device + media.
- * 3. Starts LocalMediaHttpServer bound to LAN WiFi IP.
+ * 3. Starts LocalMediaHttpServer bound to LAN WiFi IP (or sends remote HTTP/HTTPS URL directly).
  * 4. Sends SetAVTransportURI + Play via DlnaController.
  * 5. Polls renderer transport & position state until stopped or connection drops.
+ * 6. Optionally auto-advances multi-photo playlists in Photo Slider mode.
  */
 class CastManager(
     private val dlnaController: DlnaController,
@@ -43,6 +46,10 @@ class CastManager(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val sessionMutex = Mutex()
     private var pollingJob: Job? = null
+    private var slideshowJob: Job? = null
+
+    @Volatile
+    private var usesLocalHttpServer: Boolean = true
 
     private val _activeSession = MutableStateFlow<CastSession?>(null)
     val activeSession: StateFlow<CastSession?> = _activeSession.asStateFlow()
@@ -56,13 +63,27 @@ class CastManager(
     suspend fun startCasting(
         device: CastDevice,
         mediaItems: List<MediaItem>,
-        startIndex: Int = 0
+        startIndex: Int = 0,
+        isSlideshow: Boolean = false
+    ): AppResult<CastSession> = sessionMutex.withLock {
+        startCastingInternal(
+            device = device,
+            mediaItems = mediaItems,
+            startIndex = startIndex,
+            isSlideshow = isSlideshow
+        )
+    }
+
+    suspend fun startCastingRemoteUrl(
+        device: CastDevice,
+        remoteUrl: String,
+        displayName: String,
+        mimeType: String,
+        mediaType: MediaType,
+        relayBytesFallback: ByteArray? = null
     ): AppResult<CastSession> = sessionMutex.withLock {
         stopInternal(sendRemoteStop = _activeSession.value != null, finalResult = CastSessionResult.STOPPED)
         _castError.value = null
-
-        val targetMedia = mediaItems.getOrNull(startIndex)
-            ?: return@withLock AppResult.Error("No media selected", errorCode = "EMPTY_MEDIA")
 
         if (!device.capabilities.isDlnaCompatible) {
             val err = CastError.UnsupportedTv(device.friendlyName)
@@ -70,15 +91,88 @@ class CastManager(
             return@withLock AppResult.Error(err.message, errorCode = "UNSUPPORTED_TV")
         }
 
-        // Start LAN HTTP server for the selected media
+        val item = MediaItem(
+            id = UUID.randomUUID().toString(),
+            uri = Uri.parse(remoteUrl),
+            displayName = displayName,
+            mimeType = mimeType,
+            sizeBytes = relayBytesFallback?.size?.toLong() ?: 0L,
+            mediaType = mediaType,
+            extension = remoteUrl.substringAfterLast('.', "").substringBefore('?').take(6)
+        )
+
+        var streamUrl = remoteUrl
+        usesLocalHttpServer = false
+
+        var setUriResult = dlnaController.setAvTransportUri(device.udn, streamUrl, item)
+        if (setUriResult is AppResult.Error && relayBytesFallback != null) {
+            val ext = when (mimeType.lowercase()) {
+                "image/png" -> "png"
+                "image/webp" -> "webp"
+                else -> "jpg"
+            }
+            val relayRes = httpServer.startForBytes(relayBytesFallback, mimeType, ext)
+            if (relayRes is AppResult.Success) {
+                streamUrl = relayRes.data
+                usesLocalHttpServer = true
+                setUriResult = dlnaController.setAvTransportUri(device.udn, streamUrl, item)
+            }
+        }
+
+        if (setUriResult is AppResult.Error) {
+            if (usesLocalHttpServer) httpServer.stop()
+            val mappedError = if (setUriResult.errorCode == "SET_URI_FAILED") {
+                CastError.UnsupportedMedia(item.displayName)
+            } else {
+                CastError.PlaybackFailed(setUriResult.message)
+            }
+            _castError.value = mappedError
+            return@withLock setUriResult
+        }
+
+        val playResult = dlnaController.play(device.udn)
+        if (playResult is AppResult.Error) {
+            if (usesLocalHttpServer) httpServer.stop()
+            _castError.value = CastError.PlaybackFailed(playResult.message)
+            return@withLock playResult
+        }
+
+        finalizeSessionStart(
+            device = device,
+            mediaItems = listOf(item),
+            startIndex = 0,
+            mediaUrl = streamUrl,
+            targetMedia = item,
+            isSlideshowActive = false
+        )
+    }
+
+    private suspend fun startCastingInternal(
+        device: CastDevice,
+        mediaItems: List<MediaItem>,
+        startIndex: Int,
+        isSlideshow: Boolean
+    ): AppResult<CastSession> {
+        stopInternal(sendRemoteStop = _activeSession.value != null, finalResult = CastSessionResult.STOPPED)
+        _castError.value = null
+
+        val targetMedia = mediaItems.getOrNull(startIndex)
+            ?: return AppResult.Error("No media selected", errorCode = "EMPTY_MEDIA")
+
+        if (!device.capabilities.isDlnaCompatible) {
+            val err = CastError.UnsupportedTv(device.friendlyName)
+            _castError.value = err
+            return AppResult.Error(err.message, errorCode = "UNSUPPORTED_TV")
+        }
+
+        usesLocalHttpServer = true
         val urlResult = httpServer.startForMedia(targetMedia)
         if (urlResult is AppResult.Error) {
             _castError.value = CastError.MediaServerError
-            return@withLock urlResult
+            return urlResult
         }
         val mediaUrl = (urlResult as AppResult.Success).data
 
-        // Step 5: SetAVTransportURI
         val setUriResult = dlnaController.setAvTransportUri(device.udn, mediaUrl, targetMedia)
         if (setUriResult is AppResult.Error) {
             httpServer.stop()
@@ -88,22 +182,41 @@ class CastManager(
                 CastError.PlaybackFailed(setUriResult.message)
             }
             _castError.value = mappedError
-            return@withLock setUriResult
+            return setUriResult
         }
 
-        // Step 7: Play
         val playResult = dlnaController.play(device.udn)
         if (playResult is AppResult.Error) {
             httpServer.stop()
-            val mappedError = CastError.PlaybackFailed(playResult.message)
-            _castError.value = mappedError
-            return@withLock playResult
+            _castError.value = CastError.PlaybackFailed(playResult.message)
+            return playResult
         }
 
-        // Observe actual initial renderer state
+        val activeSlideshow = isSlideshow &&
+            mediaItems.size > 1 &&
+            targetMedia.mediaType == MediaType.PHOTO
+
+        return finalizeSessionStart(
+            device = device,
+            mediaItems = mediaItems,
+            startIndex = startIndex,
+            mediaUrl = mediaUrl,
+            targetMedia = targetMedia,
+            isSlideshowActive = activeSlideshow
+        )
+    }
+
+    private suspend fun finalizeSessionStart(
+        device: CastDevice,
+        mediaItems: List<MediaItem>,
+        startIndex: Int,
+        mediaUrl: String,
+        targetMedia: MediaItem,
+        isSlideshowActive: Boolean
+    ): AppResult<CastSession> {
         val observedState = when (val stateRes = dlnaController.getTransportState(device.udn)) {
             is AppResult.Success -> stateRes.data
-            is AppResult.Error -> TransportState.TRANSITIONING
+            is AppResult.Error -> TransportState.PLAYING
         }
 
         val initialVolume: Int? = if (device.capabilities.supportsVolumeControl) {
@@ -128,11 +241,12 @@ class CastManager(
             mediaItems = mediaItems,
             currentIndex = startIndex,
             mediaUrl = mediaUrl,
-            startedAtMs = now
+            startedAtMs = now,
+            isSlideshowActive = isSlideshowActive
         )
         _activeSession.value = session
         _playbackState.value = PlaybackState(
-            transportState = observedState,
+            transportState = if (isSlideshowActive) TransportState.PLAYING else observedState,
             positionMs = 0L,
             durationMs = targetMedia.durationMs,
             volumePercent = initialVolume,
@@ -143,7 +257,6 @@ class CastManager(
             totalPlaylistCount = mediaItems.size
         )
 
-        // Persist real casting history entry only after AVTransport Play succeeded
         dataStoreManager.recordCastingSession(
             CastingHistoryEntry(
                 id = sessionId,
@@ -156,13 +269,26 @@ class CastManager(
         )
 
         startStatePolling(device)
+        if (isSlideshowActive) {
+            startSlideshowLoop()
+        }
         AppLogger.i("CastManager", "Casting started on ${device.friendlyName}")
-        AppResult.Success(session)
+        return AppResult.Success(session)
     }
 
     suspend fun togglePlayPause(): AppResult<Unit> {
         val session = _activeSession.value ?: return AppResult.Error("No active session")
         val currentState = _playbackState.value.transportState
+        if (session.isSlideshowActive) {
+            val nextState = if (currentState == TransportState.PAUSED) {
+                TransportState.PLAYING
+            } else {
+                TransportState.PAUSED
+            }
+            _playbackState.value = _playbackState.value.copy(transportState = nextState)
+            return AppResult.Success(Unit)
+        }
+
         return if (currentState == TransportState.PLAYING) {
             val res = dlnaController.pause(session.device.udn)
             if (res is AppResult.Success) {
@@ -219,7 +345,12 @@ class CastManager(
         if (index !in current.mediaItems.indices) {
             return AppResult.Error("Index out of bounds")
         }
-        return startCasting(current.device, current.mediaItems, index)
+        return startCasting(
+            device = current.device,
+            mediaItems = current.mediaItems,
+            startIndex = index,
+            isSlideshow = current.isSlideshowActive
+        )
     }
 
     suspend fun stopCasting(recordHistoryStop: Boolean = true) = sessionMutex.withLock {
@@ -237,6 +368,8 @@ class CastManager(
         sendRemoteStop: Boolean,
         finalResult: CastSessionResult?
     ) {
+        slideshowJob?.cancel()
+        slideshowJob = null
         pollingJob?.cancel()
         pollingJob = null
 
@@ -257,10 +390,31 @@ class CastManager(
             }
         }
 
-        // Always perform local cleanup regardless of TV reachability
         httpServer.stop()
+        usesLocalHttpServer = true
         _activeSession.value = null
         _playbackState.value = PlaybackState()
+    }
+
+    private fun startSlideshowLoop() {
+        slideshowJob?.cancel()
+        slideshowJob = scope.launch {
+            while (isActive) {
+                val intervalSec = runCatching {
+                    dataStoreManager.settingsFlow.first().slideshowIntervalSeconds
+                }.getOrDefault(5).coerceIn(3, 30)
+
+                delay(intervalSec * 1_000L)
+
+                val session = _activeSession.value ?: break
+                if (!session.isSlideshowActive || session.mediaItems.size <= 1) break
+                if (_playbackState.value.transportState == TransportState.PAUSED) continue
+
+                val nextIdx = (session.currentIndex + 1) % session.mediaItems.size
+                selectPlaylistIndex(nextIdx)
+                break
+            }
+        }
     }
 
     private fun startStatePolling(device: CastDevice) {
@@ -269,7 +423,7 @@ class CastManager(
             var consecutiveFailures = 0
             while (isActive && _activeSession.value != null) {
                 delay(1_500L)
-                if (!httpServer.isActive()) {
+                if (usesLocalHttpServer && !httpServer.isActive()) {
                     _castError.value = CastError.MediaServerError
                     stopInternal(sendRemoteStop = false, finalResult = CastSessionResult.FAILED)
                     break
@@ -281,8 +435,16 @@ class CastManager(
                 if (transportRes is AppResult.Success) {
                     consecutiveFailures = 0
                     val pos = (posRes as? AppResult.Success)?.data
+                    val active = _activeSession.value
+                    val nextTransport = if (active?.isSlideshowActive == true &&
+                        _playbackState.value.transportState == TransportState.PAUSED
+                    ) {
+                        TransportState.PAUSED
+                    } else {
+                        transportRes.data
+                    }
                     _playbackState.value = _playbackState.value.copy(
-                        transportState = transportRes.data,
+                        transportState = nextTransport,
                         positionMs = pos?.positionMs ?: _playbackState.value.positionMs,
                         durationMs = pos?.durationMs?.takeIf { it > 0L } ?: _playbackState.value.durationMs
                     )

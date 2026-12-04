@@ -29,7 +29,7 @@ enum class ThemeMode {
 }
 
 data class AppSettings(
-    val themeMode: ThemeMode = ThemeMode.LIGHT,
+    val themeMode: ThemeMode = ThemeMode.DARK,
     val autoReconnectSavedTv: Boolean = true,
     val discoveryTimeoutSeconds: Int = 10,
     val slideshowIntervalSeconds: Int = 5
@@ -162,7 +162,7 @@ class DataStoreManager(private val context: Context) {
     val settingsFlow: Flow<AppSettings> = context.dataStore.data.map { prefs ->
         val theme = prefs[Keys.THEME_MODE]?.let {
             runCatching { ThemeMode.valueOf(it) }.getOrNull()
-        } ?: ThemeMode.LIGHT
+        } ?: ThemeMode.DARK
         AppSettings(
             themeMode = theme,
             autoReconnectSavedTv = prefs[Keys.AUTO_RECONNECT] ?: true,
