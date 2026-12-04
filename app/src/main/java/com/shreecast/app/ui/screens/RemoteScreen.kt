@@ -9,6 +9,7 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -68,16 +70,22 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -96,6 +104,8 @@ import com.shreecast.app.viewmodel.RemoteInputMode
 import com.shreecast.app.viewmodel.RemoteViewModel
 import kotlinx.coroutines.delay
 import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.sin
 
 @Composable
 fun RemoteScreen(
@@ -109,7 +119,9 @@ fun RemoteScreen(
     val inputMode by viewModel.inputMode.collectAsStateWithLifecycle()
     val isLgPaired by viewModel.isLgPaired.collectAsStateWithLifecycle()
     val isPairing by viewModel.isPairing.collectAsStateWithLifecycle()
+    val pairedBrand by viewModel.pairedBrand.collectAsStateWithLifecycle()
     val feedbackMessage by viewModel.feedbackMessage.collectAsStateWithLifecycle()
+    val haptics = LocalHapticFeedback.current
 
     var showKeyboardDialog by remember { mutableStateOf(false) }
     var keyboardText by remember { mutableStateOf("") }
@@ -123,6 +135,10 @@ fun RemoteScreen(
 
     val hasActiveCast = activeSession != null
 
+    fun triggerHaptic() {
+        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+    }
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
@@ -135,7 +151,7 @@ fun RemoteScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp, vertical = 14.dp),
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.SpaceEvenly
             ) {
@@ -146,7 +162,10 @@ fun RemoteScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     IconButton(
-                        onClick = { viewModel.togglePower() },
+                        onClick = {
+                            triggerHaptic()
+                            viewModel.togglePower()
+                        },
                         modifier = Modifier
                             .size(48.dp)
                             .clip(CircleShape)
@@ -163,27 +182,40 @@ fun RemoteScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         modifier = Modifier
                             .weight(1f)
-                            .clickable(enabled = connectedDevice != null && !isPairing) {
-                                viewModel.pairLgWebOsTv()
+                            .padding(horizontal = 8.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable(enabled = !isPairing) {
+                                if (connectedDevice == null) {
+                                    onOpenConnectDevice()
+                                } else {
+                                    viewModel.pairLgWebOsTv()
+                                }
                             }
+                            .padding(vertical = 4.dp)
                     ) {
                         Text(
                             text = connectedDevice?.friendlyName ?: "No TV Connected",
                             style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
-                        if (connectedDevice != null) {
-                            Text(
-                                text = when {
-                                    isPairing -> "Pairing on TV..."
-                                    isLgPaired -> "Smart Remote Paired"
-                                    else -> "Tap to Pair TV Remote"
-                                },
-                                style = MaterialTheme.typography.labelSmall,
-                                color = if (isLgPaired) StatusGreen else RemoteRed
-                            )
-                        }
+                        Text(
+                            text = when {
+                                connectedDevice == null -> "Tap to Connect TV"
+                                isPairing -> "Pairing on TV..."
+                                isLgPaired -> "${pairedBrand ?: "Smart"} Remote Paired"
+                                else -> "Tap to Pair Smart Remote"
+                            },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = when {
+                                connectedDevice == null -> TextMuted
+                                isLgPaired -> StatusGreen
+                                else -> RemoteRed
+                            },
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
 
                     Surface(
@@ -219,7 +251,10 @@ fun RemoteScreen(
                     ) {
                         ModeSelectorCircle(
                             selected = inputMode == RemoteInputMode.DPAD,
-                            onClick = { viewModel.setInputMode(RemoteInputMode.DPAD) }
+                            onClick = {
+                                triggerHaptic()
+                                viewModel.setInputMode(RemoteInputMode.DPAD)
+                            }
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Gamepad,
@@ -230,7 +265,10 @@ fun RemoteScreen(
                         }
                         ModeSelectorCircle(
                             selected = inputMode == RemoteInputMode.TOUCHPAD,
-                            onClick = { viewModel.setInputMode(RemoteInputMode.TOUCHPAD) }
+                            onClick = {
+                                triggerHaptic()
+                                viewModel.setInputMode(RemoteInputMode.TOUCHPAD)
+                            }
                         ) {
                             Icon(
                                 imageVector = Icons.Default.TouchApp,
@@ -241,7 +279,10 @@ fun RemoteScreen(
                         }
                         ModeSelectorCircle(
                             selected = inputMode == RemoteInputMode.NUMPAD,
-                            onClick = { viewModel.setInputMode(RemoteInputMode.NUMPAD) }
+                            onClick = {
+                                triggerHaptic()
+                                viewModel.setInputMode(RemoteInputMode.NUMPAD)
+                            }
                         ) {
                             Text(
                                 text = "123",
@@ -260,28 +301,64 @@ fun RemoteScreen(
                 when (inputMode) {
                     RemoteInputMode.DPAD -> {
                         HardwareDpadCluster(
-                            onUp = { viewModel.sendDpadDirection("UP") },
-                            onDown = { viewModel.sendDpadDirection("DOWN") },
-                            onLeft = { viewModel.sendDpadDirection("LEFT") },
-                            onRight = { viewModel.sendDpadDirection("RIGHT") },
-                            onOk = { viewModel.sendOkOrPlayPause() },
-                            onVolUp = { viewModel.stepVolume(5) },
-                            onVolDown = { viewModel.stepVolume(-5) },
-                            onChUp = { viewModel.stepChannel(1) },
-                            onChDown = { viewModel.stepChannel(-1) }
+                            onUp = {
+                                triggerHaptic()
+                                viewModel.sendDpadDirection("UP")
+                            },
+                            onDown = {
+                                triggerHaptic()
+                                viewModel.sendDpadDirection("DOWN")
+                            },
+                            onLeft = {
+                                triggerHaptic()
+                                viewModel.sendDpadDirection("LEFT")
+                            },
+                            onRight = {
+                                triggerHaptic()
+                                viewModel.sendDpadDirection("RIGHT")
+                            },
+                            onOk = {
+                                triggerHaptic()
+                                viewModel.sendOkOrPlayPause()
+                            },
+                            onVolUp = {
+                                triggerHaptic()
+                                viewModel.stepVolume(5)
+                            },
+                            onVolDown = {
+                                triggerHaptic()
+                                viewModel.stepVolume(-5)
+                            },
+                            onChUp = {
+                                triggerHaptic()
+                                viewModel.stepChannel(1)
+                            },
+                            onChDown = {
+                                triggerHaptic()
+                                viewModel.stepChannel(-1)
+                            }
                         )
                     }
 
                     RemoteInputMode.TOUCHPAD -> {
                         TouchpadPanel(
-                            onSwipe = { dir -> viewModel.sendDpadDirection(dir) },
-                            onTap = { viewModel.sendOkOrPlayPause() }
+                            onSwipe = { dir ->
+                                triggerHaptic()
+                                viewModel.sendDpadDirection(dir)
+                            },
+                            onTap = {
+                                triggerHaptic()
+                                viewModel.sendOkOrPlayPause()
+                            }
                         )
                     }
 
                     RemoteInputMode.NUMPAD -> {
                         NumpadPanel(
-                            onKeyPress = { key -> viewModel.sendNumpadKey(key) }
+                            onKeyPress = { key ->
+                                triggerHaptic()
+                                viewModel.sendNumpadKey(key)
+                            }
                         )
                     }
                 }
@@ -296,6 +373,7 @@ fun RemoteScreen(
                         border = BorderStroke(1.dp, BorderSubtle),
                         modifier = Modifier
                             .fillMaxWidth()
+                            .widthIn(max = 320.dp)
                             .padding(bottom = 14.dp)
                     ) {
                         Row(
@@ -306,16 +384,23 @@ fun RemoteScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             IconButton(
-                                onClick = { viewModel.seekRelative(-10_000L) },
-                                enabled = playbackState.canSeek
+                                onClick = {
+                                    triggerHaptic()
+                                    viewModel.seekRelative(-10_000L)
+                                },
+                                enabled = playbackState.canSeek,
+                                modifier = Modifier.size(48.dp)
                             ) {
                                 Icon(Icons.Default.FastRewind, contentDescription = "-10s", tint = Color.White)
                             }
                             Surface(
-                                onClick = { viewModel.togglePlayPause() },
+                                onClick = {
+                                    triggerHaptic()
+                                    viewModel.togglePlayPause()
+                                },
                                 shape = CircleShape,
                                 color = MirrorBlue,
-                                modifier = Modifier.size(44.dp)
+                                modifier = Modifier.size(48.dp)
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
@@ -330,12 +415,22 @@ fun RemoteScreen(
                                 }
                             }
                             IconButton(
-                                onClick = { viewModel.seekRelative(10_000L) },
-                                enabled = playbackState.canSeek
+                                onClick = {
+                                    triggerHaptic()
+                                    viewModel.seekRelative(10_000L)
+                                },
+                                enabled = playbackState.canSeek,
+                                modifier = Modifier.size(48.dp)
                             ) {
                                 Icon(Icons.Default.FastForward, contentDescription = "+10s", tint = Color.White)
                             }
-                            IconButton(onClick = { viewModel.stopPlayback() }) {
+                            IconButton(
+                                onClick = {
+                                    triggerHaptic()
+                                    viewModel.stopPlayback()
+                                },
+                                modifier = Modifier.size(48.dp)
+                            ) {
                                 Icon(Icons.Default.Stop, contentDescription = "Stop", tint = RemoteRed)
                             }
                         }
@@ -344,7 +439,9 @@ fun RemoteScreen(
 
                 // Two Rows of Four Circular Function Buttons
                 Column(
-                    modifier = Modifier.width(296.dp),
+                    modifier = Modifier
+                        .widthIn(max = 296.dp)
+                        .fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     Row(
@@ -355,18 +452,25 @@ fun RemoteScreen(
                             icon = Icons.Default.Palette,
                             contentDescription = "Color options",
                             iconTint = IconAmber,
-                            onClick = { viewModel.sendFunctionKey("Color Options") }
+                            onClick = {
+                                triggerHaptic()
+                                viewModel.sendFunctionKey("Color Options")
+                            }
                         )
                         RemoteFunctionCircle(
                             icon = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Back",
-                            onClick = { viewModel.sendFunctionKey("Back") }
+                            onClick = {
+                                triggerHaptic()
+                                viewModel.sendFunctionKey("Back")
+                            }
                         )
                         RemoteFunctionCircle(
                             icon = Icons.Default.Home,
-                            contentDescription = "Home Dashboard",
+                            contentDescription = "TV Home",
                             onClick = {
-                                if (isLgPaired) {
+                                triggerHaptic()
+                                if (isLgPaired || connectedDevice != null) {
                                     viewModel.sendFunctionKey("Home")
                                 } else {
                                     onBackToApps()
@@ -377,7 +481,10 @@ fun RemoteScreen(
                             icon = Icons.Default.Mic,
                             contentDescription = "Voice search",
                             borderColor = IconPurple,
-                            onClick = { viewModel.sendFunctionKey("Voice Search") }
+                            onClick = {
+                                triggerHaptic()
+                                viewModel.sendFunctionKey("Voice Search")
+                            }
                         )
                     }
 
@@ -392,22 +499,34 @@ fun RemoteScreen(
                                 Icons.AutoMirrored.Filled.VolumeOff
                             },
                             contentDescription = "Mute audio",
-                            onClick = { viewModel.toggleMute() }
+                            onClick = {
+                                triggerHaptic()
+                                viewModel.toggleMute()
+                            }
                         )
                         RemoteFunctionCircle(
                             icon = Icons.AutoMirrored.Filled.Input,
                             contentDescription = "Input source",
-                            onClick = { viewModel.sendFunctionKey("Input Source") }
+                            onClick = {
+                                triggerHaptic()
+                                viewModel.sendFunctionKey("Input Source")
+                            }
                         )
                         RemoteFunctionCircle(
                             icon = Icons.Default.Menu,
                             contentDescription = "TV Menu",
-                            onClick = { viewModel.sendFunctionKey("TV Menu") }
+                            onClick = {
+                                triggerHaptic()
+                                viewModel.sendFunctionKey("TV Menu")
+                            }
                         )
                         RemoteFunctionCircle(
                             icon = Icons.Default.Keyboard,
                             contentDescription = "On-screen keyboard",
-                            onClick = { showKeyboardDialog = true }
+                            onClick = {
+                                triggerHaptic()
+                                showKeyboardDialog = true
+                            }
                         )
                     }
                 }
@@ -428,6 +547,8 @@ fun RemoteScreen(
                         style = MaterialTheme.typography.labelMedium,
                         color = Color.White,
                         textAlign = TextAlign.Center,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                     )
                 }
@@ -499,209 +620,224 @@ private fun HardwareDpadCluster(
     onChUp: () -> Unit,
     onChDown: () -> Unit
 ) {
-    Box(
-        modifier = Modifier.size(width = 320.dp, height = 256.dp),
+    BoxWithConstraints(
+        modifier = Modifier.fillMaxWidth(),
         contentAlignment = Alignment.Center
     ) {
-        // Subtle red glow behind D-Pad
+        val factor = minOf(1f, maxWidth.value / 320f)
+        val clusterWidth = (320f * factor).dp
+        val clusterHeight = (256f * factor).dp
+        val cxDp = 160f * factor
+        val cyDp = 112f * factor
+        val dpadMidRadiusDp = 62f * factor
+        val dpadStrokeDp = 48f * factor
+        val rockerInnerRadiusDp = 99f * factor
+        val rockerOuterRadiusDp = 135f * factor
+        val rockerMidRadiusDp = (rockerInnerRadiusDp + rockerOuterRadiusDp) / 2f
+
+        fun polarDp(radiusDp: Float, angleDeg: Float): Pair<Float, Float> {
+            val rad = Math.toRadians(angleDeg.toDouble())
+            return Pair(
+                cxDp + (radiusDp * cos(rad)).toFloat(),
+                cyDp + (radiusDp * sin(rad)).toFloat()
+            )
+        }
+
         Box(
-            modifier = Modifier
-                .offset(y = (-16).dp)
-                .size(196.dp)
-                .clip(CircleShape)
-                .background(
-                    Brush.radialGradient(
-                        colors = listOf(RemoteRed.copy(alpha = 0.22f), Color.Transparent)
+            modifier = Modifier.size(width = clusterWidth, height = clusterHeight)
+        ) {
+            // Subtle red glow behind D-Pad centered at (160, 112)
+            Box(
+                modifier = Modifier
+                    .offset(x = (cxDp - 98f * factor).dp, y = (cyDp - 98f * factor).dp)
+                    .size((196f * factor).dp)
+                    .clip(CircleShape)
+                    .background(
+                        Brush.radialGradient(
+                            colors = listOf(RemoteRed.copy(alpha = 0.22f), Color.Transparent)
+                        )
                     )
-                )
-        )
-
-        // Canvas for Curved VL/CH Rockers + 4-Quadrant Red Ring
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val w = size.width
-            val h = size.height
-            val cx = w / 2f
-            val cy = h * (112f / 256f)
-
-            // Left curved Volume Rocker arc
-            val rockerRadius = w * (112f / 320f)
-            val rockerStroke = w * (32f / 320f)
-            val rockerTopLeft = Offset(cx - rockerRadius, cy - rockerRadius)
-            val rockerSize = Size(rockerRadius * 2f, rockerRadius * 2f)
-
-            drawArc(
-                color = BorderSubtle,
-                startAngle = 122f,
-                sweepAngle = 52f,
-                useCenter = false,
-                topLeft = rockerTopLeft,
-                size = rockerSize,
-                style = Stroke(width = rockerStroke + 3f, cap = StrokeCap.Butt)
-            )
-            drawArc(
-                color = SurfaceCard,
-                startAngle = 122.5f,
-                sweepAngle = 51f,
-                useCenter = false,
-                topLeft = rockerTopLeft,
-                size = rockerSize,
-                style = Stroke(width = rockerStroke, cap = StrokeCap.Butt)
             )
 
-            // Right curved Channel Rocker arc
-            drawArc(
-                color = BorderSubtle,
-                startAngle = 6f,
-                sweepAngle = 52f,
-                useCenter = false,
-                topLeft = rockerTopLeft,
-                size = rockerSize,
-                style = Stroke(width = rockerStroke + 3f, cap = StrokeCap.Butt)
-            )
-            drawArc(
-                color = SurfaceCard,
-                startAngle = 6.5f,
-                sweepAngle = 51f,
-                useCenter = false,
-                topLeft = rockerTopLeft,
-                size = rockerSize,
-                style = Stroke(width = rockerStroke, cap = StrokeCap.Butt)
-            )
+            // Canvas for Clean Curved VL/CH Wing Sectors + 4-Quadrant Red Ring
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val scale = size.width / (320f * factor)
+                val cx = cxDp * scale
+                val cy = cyDp * scale
+                val rIn = rockerInnerRadiusDp * scale
+                val rOut = rockerOuterRadiusDp * scale
 
-            // Red 4-Quadrant D-Pad ring
-            val dpadRadius = w * (66f / 320f)
-            val dpadStroke = w * (52f / 320f)
-            val dpadTopLeft = Offset(cx - dpadRadius, cy - dpadRadius)
-            val dpadSize = Size(dpadRadius * 2f, dpadRadius * 2f)
+                fun buildSectorPath(startDeg: Float, sweepDeg: Float): Path {
+                    val outerRect = Rect(cx - rOut, cy - rOut, cx + rOut, cy + rOut)
+                    val innerRect = Rect(cx - rIn, cy - rIn, cx + rIn, cy + rIn)
+                    return Path().apply {
+                        arcTo(outerRect, startDeg, sweepDeg, true)
+                        arcTo(innerRect, startDeg + sweepDeg, -sweepDeg, false)
+                        close()
+                    }
+                }
 
-            val quadrantStarts = listOf(-132f, -42f, 48f, 138f)
-            quadrantStarts.forEach { start ->
-                drawArc(
-                    color = RemoteRed,
-                    startAngle = start,
-                    sweepAngle = 84f,
-                    useCenter = false,
-                    topLeft = dpadTopLeft,
-                    size = dpadSize,
-                    style = Stroke(width = dpadStroke, cap = StrokeCap.Butt)
-                )
+                // Left curved Volume Rocker wing (112° bottom -> 174° top)
+                val vlPath = buildSectorPath(112f, 62f)
+                drawPath(path = vlPath, color = SurfaceCard, style = Fill)
+                drawPath(path = vlPath, color = BorderSubtle, style = Stroke(width = 1.5f * scale))
+
+                // Right curved Channel Rocker wing (6° top -> 68° bottom)
+                val chPath = buildSectorPath(6f, 62f)
+                drawPath(path = chPath, color = SurfaceCard, style = Fill)
+                drawPath(path = chPath, color = BorderSubtle, style = Stroke(width = 1.5f * scale))
+
+                // Red 4-Quadrant D-Pad ring
+                val dpadR = dpadMidRadiusDp * scale
+                val dpadW = dpadStrokeDp * scale
+                val dpadTopLeft = Offset(cx - dpadR, cy - dpadR)
+                val dpadSize = Size(dpadR * 2f, dpadR * 2f)
+
+                val quadrantStarts = listOf(-132f, -42f, 48f, 138f)
+                quadrantStarts.forEach { start ->
+                    drawArc(
+                        color = RemoteRed,
+                        startAngle = start,
+                        sweepAngle = 84f,
+                        useCenter = false,
+                        topLeft = dpadTopLeft,
+                        size = dpadSize,
+                        style = Stroke(width = dpadW, cap = StrokeCap.Butt)
+                    )
+                }
             }
-        }
 
-        // D-Pad Touch Targets
-        IconButton(
-            onClick = onUp,
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .offset(y = 22.dp)
-                .size(48.dp)
-        ) {
-            Icon(Icons.Default.KeyboardArrowUp, contentDescription = "Up", tint = Color.White)
-        }
+            // D-Pad Arrow Buttons centered at exact polar centers (48dp minimum touch targets)
+            val dpadUpPos = polarDp(dpadMidRadiusDp, -90f)
+            IconButton(
+                onClick = onUp,
+                modifier = Modifier
+                    .offset(x = (dpadUpPos.first - 24f).dp, y = (dpadUpPos.second - 24f).dp)
+                    .size(48.dp)
+            ) {
+                Icon(Icons.Default.KeyboardArrowUp, contentDescription = "Up", tint = Color.White)
+            }
 
-        IconButton(
-            onClick = onDown,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .offset(y = (-54).dp)
-                .size(48.dp)
-        ) {
-            Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Down", tint = Color.White)
-        }
+            val dpadDownPos = polarDp(dpadMidRadiusDp, 90f)
+            IconButton(
+                onClick = onDown,
+                modifier = Modifier
+                    .offset(x = (dpadDownPos.first - 24f).dp, y = (dpadDownPos.second - 24f).dp)
+                    .size(48.dp)
+            ) {
+                Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Down", tint = Color.White)
+            }
 
-        IconButton(
-            onClick = onLeft,
-            modifier = Modifier
-                .align(Alignment.CenterStart)
-                .offset(x = 70.dp, y = (-16).dp)
-                .size(48.dp)
-        ) {
-            Icon(Icons.Default.KeyboardArrowLeft, contentDescription = "Left", tint = Color.White)
-        }
+            val dpadLeftPos = polarDp(dpadMidRadiusDp, 180f)
+            IconButton(
+                onClick = onLeft,
+                modifier = Modifier
+                    .offset(x = (dpadLeftPos.first - 24f).dp, y = (dpadLeftPos.second - 24f).dp)
+                    .size(48.dp)
+            ) {
+                Icon(Icons.Default.KeyboardArrowLeft, contentDescription = "Left", tint = Color.White)
+            }
 
-        IconButton(
-            onClick = onRight,
-            modifier = Modifier
-                .align(Alignment.CenterEnd)
-                .offset(x = (-70).dp, y = (-16).dp)
-                .size(48.dp)
-        ) {
-            Icon(Icons.Default.KeyboardArrowRight, contentDescription = "Right", tint = Color.White)
-        }
+            val dpadRightPos = polarDp(dpadMidRadiusDp, 0f)
+            IconButton(
+                onClick = onRight,
+                modifier = Modifier
+                    .offset(x = (dpadRightPos.first - 24f).dp, y = (dpadRightPos.second - 24f).dp)
+                    .size(48.dp)
+            ) {
+                Icon(Icons.Default.KeyboardArrowRight, contentDescription = "Right", tint = Color.White)
+            }
 
-        // Center OK Button
-        Surface(
-            onClick = onOk,
-            shape = CircleShape,
-            color = SurfaceCard,
-            border = BorderStroke(4.dp, SurfaceBlack),
-            modifier = Modifier
-                .offset(y = (-16).dp)
-                .size(68.dp)
-        ) {
-            Box(contentAlignment = Alignment.Center) {
+            // Center OK Button
+            val okSize = (68f * factor).dp
+            val okHalf = (34f * factor)
+            Surface(
+                onClick = onOk,
+                shape = CircleShape,
+                color = SurfaceCard,
+                border = BorderStroke(4.dp, SurfaceBlack),
+                modifier = Modifier
+                    .offset(x = (cxDp - okHalf).dp, y = (cyDp - okHalf).dp)
+                    .size(okSize)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text(
+                        text = "OK",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = Color.White
+                    )
+                }
+            }
+
+            // Volume Rocker (+ at 161°, VL at 143°, - at 125°) squarely centered inside left arc (112°..174°)
+            val volUpPos = polarDp(rockerMidRadiusDp, 161f)
+            IconButton(
+                onClick = onVolUp,
+                modifier = Modifier
+                    .offset(x = (volUpPos.first - 24f).dp, y = (volUpPos.second - 24f).dp)
+                    .size(48.dp)
+            ) {
+                Icon(Icons.Default.Add, contentDescription = "Volume Up", tint = Color.White, modifier = Modifier.size(18.dp))
+            }
+
+            val vlLabelPos = polarDp(rockerMidRadiusDp, 143f)
+            Box(
+                modifier = Modifier
+                    .offset(x = (vlLabelPos.first - 16f).dp, y = (vlLabelPos.second - 12f).dp)
+                    .size(width = 32.dp, height = 24.dp),
+                contentAlignment = Alignment.Center
+            ) {
                 Text(
-                    text = "OK",
-                    style = MaterialTheme.typography.titleLarge,
-                    color = Color.White
+                    text = "VL",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = TextMuted
                 )
             }
-        }
 
-        // Volume Rocker Labels & Buttons
-        IconButton(
-            onClick = onVolUp,
-            modifier = Modifier
-                .align(Alignment.BottomStart)
-                .offset(x = 20.dp, y = (-80).dp)
-                .size(48.dp)
-        ) {
-            Icon(Icons.Default.Add, contentDescription = "Volume Up", tint = Color.White, modifier = Modifier.size(16.dp))
-        }
-        Text(
-            text = "VL",
-            style = MaterialTheme.typography.labelSmall,
-            color = TextMuted,
-            modifier = Modifier
-                .align(Alignment.BottomStart)
-                .offset(x = 56.dp, y = (-62).dp)
-        )
-        IconButton(
-            onClick = onVolDown,
-            modifier = Modifier
-                .align(Alignment.BottomStart)
-                .offset(x = 64.dp, y = (-16).dp)
-                .size(48.dp)
-        ) {
-            Icon(Icons.Default.Remove, contentDescription = "Volume Down", tint = Color.White, modifier = Modifier.size(16.dp))
-        }
+            val volDownPos = polarDp(rockerMidRadiusDp, 125f)
+            IconButton(
+                onClick = onVolDown,
+                modifier = Modifier
+                    .offset(x = (volDownPos.first - 24f).dp, y = (volDownPos.second - 24f).dp)
+                    .size(48.dp)
+            ) {
+                Icon(Icons.Default.Remove, contentDescription = "Volume Down", tint = Color.White, modifier = Modifier.size(18.dp))
+            }
 
-        // Channel Rocker Labels & Buttons
-        IconButton(
-            onClick = onChUp,
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .offset(x = (-20).dp, y = (-80).dp)
-                .size(48.dp)
-        ) {
-            Icon(Icons.Default.Add, contentDescription = "Channel Up", tint = Color.White, modifier = Modifier.size(16.dp))
-        }
-        Text(
-            text = "CH",
-            style = MaterialTheme.typography.labelSmall,
-            color = TextMuted,
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .offset(x = (-56).dp, y = (-62).dp)
-        )
-        IconButton(
-            onClick = onChDown,
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .offset(x = (-64).dp, y = (-16).dp)
-                .size(48.dp)
-        ) {
-            Icon(Icons.Default.Remove, contentDescription = "Channel Down", tint = Color.White, modifier = Modifier.size(16.dp))
+            // Channel Rocker (+ at 19°, CH at 37°, - at 55°) squarely centered inside right arc (6°..68°)
+            val chUpPos = polarDp(rockerMidRadiusDp, 19f)
+            IconButton(
+                onClick = onChUp,
+                modifier = Modifier
+                    .offset(x = (chUpPos.first - 24f).dp, y = (chUpPos.second - 24f).dp)
+                    .size(48.dp)
+            ) {
+                Icon(Icons.Default.Add, contentDescription = "Channel Up", tint = Color.White, modifier = Modifier.size(18.dp))
+            }
+
+            val chLabelPos = polarDp(rockerMidRadiusDp, 37f)
+            Box(
+                modifier = Modifier
+                    .offset(x = (chLabelPos.first - 16f).dp, y = (chLabelPos.second - 12f).dp)
+                    .size(width = 32.dp, height = 24.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "CH",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = TextMuted
+                )
+            }
+
+            val chDownPos = polarDp(rockerMidRadiusDp, 55f)
+            IconButton(
+                onClick = onChDown,
+                modifier = Modifier
+                    .offset(x = (chDownPos.first - 24f).dp, y = (chDownPos.second - 24f).dp)
+                    .size(48.dp)
+            ) {
+                Icon(Icons.Default.Remove, contentDescription = "Channel Down", tint = Color.White, modifier = Modifier.size(18.dp))
+            }
         }
     }
 }
@@ -717,6 +853,7 @@ private fun TouchpadPanel(
     Box(
         modifier = Modifier
             .fillMaxWidth()
+            .widthIn(max = 320.dp)
             .padding(horizontal = 16.dp)
             .height(224.dp)
             .clip(RoundedCornerShape(20.dp))
@@ -781,6 +918,7 @@ private fun NumpadPanel(
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .widthIn(max = 320.dp)
             .padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {

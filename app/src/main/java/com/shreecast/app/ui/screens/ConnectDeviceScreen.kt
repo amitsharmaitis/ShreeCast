@@ -47,6 +47,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -101,6 +102,8 @@ fun ConnectDeviceScreen(
     val context = LocalContext.current
     var showHelpDialog by remember { mutableStateOf(false) }
     var showQrScanner by remember { mutableStateOf(false) }
+    var showIpDialog by remember { mutableStateOf(false) }
+    var manualIp by remember { mutableStateOf("") }
 
     LaunchedEffect(Unit) {
         viewModel.startScan()
@@ -288,12 +291,12 @@ fun ConnectDeviceScreen(
                     }
                     IconButton(
                         onClick = { viewModel.dismissScannedWifi() },
-                        modifier = Modifier.size(32.dp)
+                        modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Close,
                             contentDescription = "Dismiss Wi-Fi QR notice",
-                            modifier = Modifier.size(16.dp)
+                            modifier = Modifier.size(18.dp)
                         )
                     }
                 }
@@ -486,8 +489,19 @@ fun ConnectDeviceScreen(
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.Center
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
             ) {
+                TextButton(
+                    onClick = { showIpDialog = true },
+                    enabled = !isConnecting
+                ) {
+                    Text(
+                        text = "Connect by IP",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.labelLarge
+                    )
+                }
                 TextButton(
                     onClick = onConnectLater,
                     enabled = !isConnecting
@@ -502,6 +516,47 @@ fun ConnectDeviceScreen(
         }
     }
 
+    if (showIpDialog) {
+        AlertDialog(
+            onDismissRequest = { showIpDialog = false },
+            containerColor = SurfaceCard,
+            title = { Text("Connect TV by IP") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "Enter your Smart TV's local Wi-Fi IP address if multicast discovery is filtered by your router.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    OutlinedTextField(
+                        value = manualIp,
+                        onValueChange = { manualIp = it },
+                        singleLine = true,
+                        placeholder = { Text("192.168.1.50") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showIpDialog = false
+                        viewModel.connectByIpAddress(manualIp) {
+                            onConnectedNavigateHome()
+                        }
+                    }
+                ) {
+                    Text("Connect", color = ConnectPink)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showIpDialog = false }) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
+
     if (showHelpDialog) {
         AlertDialog(
             onDismissRequest = { showHelpDialog = false },
@@ -513,7 +568,7 @@ fun ConnectDeviceScreen(
                         "1. Turn on your Smart TV and ensure it is on the same WiFi router as this phone.\n" +
                         "2. Disable any active VPN or Guest WiFi isolation.\n" +
                         "3. Some Smart TVs require enabling DLNA / Content Sharing in TV network settings.\n" +
-                        "4. You can also tap the QR icon to scan a TV pairing QR or router Wi-Fi QR."
+                        "4. You can tap the QR icon or 'Connect by IP' to pair directly."
                 )
             },
             confirmButton = {
@@ -543,7 +598,9 @@ fun ConnectDeviceScreen(
                         launchWifiQrConnect(context, result)
                     }
                     is QrScanResult.TvPairing -> {
-                        viewModel.pairDirectTvFromQr(result)
+                        viewModel.pairDirectTvFromQr(result) {
+                            onConnectedNavigateHome()
+                        }
                     }
                     is QrScanResult.Invalid -> Unit
                 }
@@ -616,11 +673,13 @@ private fun DeviceRow(
                 modifier = Modifier.size(30.dp)
             )
             Spacer(modifier = Modifier.width(16.dp))
-            Column {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = device.friendlyName,
                     style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 val subtitle = if (!device.capabilities.isDlnaCompatible) {
@@ -631,6 +690,8 @@ private fun DeviceRow(
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 2,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     color = if (device.capabilities.isDlnaCompatible) {
                         MaterialTheme.colorScheme.onSurfaceVariant
                     } else {
@@ -640,6 +701,7 @@ private fun DeviceRow(
             }
         }
         if (isSelected) {
+            Spacer(modifier = Modifier.width(8.dp))
             Icon(
                 imageVector = Icons.Default.Check,
                 contentDescription = "Selected",

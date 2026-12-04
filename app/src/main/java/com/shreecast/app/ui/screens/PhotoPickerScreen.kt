@@ -37,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
@@ -168,18 +169,21 @@ fun PhotoPickerScreen(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .aspectRatio(1.1f)
-                                        .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
+                                        .clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
                                 )
                                 Column(modifier = Modifier.padding(10.dp)) {
                                     Text(
                                         text = item.displayName,
                                         style = MaterialTheme.typography.bodyMedium,
-                                        maxLines = 1
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
                                         text = formatFileSize(item.sizeBytes),
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 }
                             }

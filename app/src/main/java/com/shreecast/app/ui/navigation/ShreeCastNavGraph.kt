@@ -1,6 +1,7 @@
 package com.shreecast.app.ui.navigation
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.GridView
@@ -14,8 +15,10 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavType
@@ -36,11 +39,9 @@ import com.shreecast.app.ui.screens.SettingsScreen
 import com.shreecast.app.ui.screens.VideoPickerScreen
 import com.shreecast.app.ui.screens.WebCastingScreen
 import com.shreecast.app.ui.theme.BorderSubtle
-import com.shreecast.app.ui.theme.MirrorBlue
 import com.shreecast.app.ui.theme.SurfaceBlack
-import com.shreecast.app.ui.theme.SurfaceElevated
 import com.shreecast.app.ui.theme.SurfaceNav
-import com.shreecast.app.ui.theme.TextDim
+import com.shreecast.app.ui.theme.TextMuted
 import com.shreecast.app.viewmodel.CastingViewModel
 import com.shreecast.app.viewmodel.ConnectDeviceViewModel
 import com.shreecast.app.viewmodel.HomeViewModel
@@ -54,11 +55,23 @@ fun ShreeCastNavGraph(
     castingViewModel: CastingViewModel,
     remoteViewModel: RemoteViewModel,
     settingsViewModel: SettingsViewModel,
+    pendingRoute: String? = null,
+    onPendingRouteHandled: () -> Unit = {},
     onRequestDiscoveryPermission: () -> Unit
 ) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
+
+    LaunchedEffect(pendingRoute) {
+        val target = pendingRoute?.takeIf { it.isNotBlank() } ?: return@LaunchedEffect
+        navController.navigate(target) {
+            popUpTo(Screen.Home.route) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
+        onPendingRouteHandled()
+    }
 
     val showBottomBar = currentRoute in setOf(
         Screen.Home.route,
@@ -67,11 +80,11 @@ fun ShreeCastNavGraph(
     )
 
     val navItemColors = NavigationBarItemDefaults.colors(
-        selectedIconColor = MirrorBlue,
-        selectedTextColor = MirrorBlue,
-        indicatorColor = SurfaceElevated,
-        unselectedIconColor = TextDim,
-        unselectedTextColor = TextDim
+        selectedIconColor = Color.White,
+        selectedTextColor = Color.White,
+        indicatorColor = Color.Transparent,
+        unselectedIconColor = TextMuted,
+        unselectedTextColor = TextMuted
     )
 
     Scaffold(
@@ -131,7 +144,9 @@ fun ShreeCastNavGraph(
         NavHost(
             navController = navController,
             startDestination = Screen.Home.route,
-            modifier = Modifier.padding(innerPadding)
+            modifier = Modifier
+                .padding(innerPadding)
+                .consumeWindowInsets(innerPadding)
         ) {
             composable(Screen.ConnectDevice.route) {
                 ConnectDeviceScreen(

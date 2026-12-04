@@ -11,6 +11,7 @@
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <uses-feature
@@ -59,6 +60,42 @@
             android:name=".casting.ScreenMirrorService"
             android:exported="false"
             android:foregroundServiceType="mediaProjection" />
+
+        <!-- Foreground MediaPlayback Service for lock-screen MediaSession controls during active cast -->
+        <service
+            android:name=".system.CastMediaPlaybackService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+
+        <!-- Quick Settings Tile for one-tap TV Remote access -->
+        <service
+            android:name=".system.TvRemoteTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_tv_remote_tile"
+            android:label="@string/tile_tv_remote_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <!-- Internal receiver for Ongoing TV Remote notification and Widget button actions -->
+        <receiver
+            android:name=".system.RemoteNotificationReceiver"
+            android:exported="false" />
+
+        <!-- Home Screen & Lock Screen Quick TV Remote Widget -->
+        <receiver
+            android:name=".system.TvRemoteWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_tv_remote_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/tv_remote_widget_info" />
+        </receiver>
     </application>
 
 </manifest>

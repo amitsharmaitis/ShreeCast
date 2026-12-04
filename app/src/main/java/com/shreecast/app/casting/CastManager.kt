@@ -340,6 +340,47 @@ class CastManager(
         return res
     }
 
+    suspend fun stepDeviceVolume(device: CastDevice, delta: Int): AppResult<Int> {
+        if (!device.capabilities.supportsVolumeControl) {
+            return AppResult.Error("Volume control unsupported by ${device.friendlyName}")
+        }
+        val current = _playbackState.value.volumePercent ?: when (val volRes = dlnaController.getVolume(device.udn)) {
+            is AppResult.Success -> volRes.data
+            is AppResult.Error -> return volRes
+        }
+        val next = (current + delta).coerceIn(0, 100)
+        val res = dlnaController.setVolume(device.udn, next)
+        return when (res) {
+            is AppResult.Success -> {
+                _playbackState.value = _playbackState.value.copy(
+                    volumePercent = next,
+                    canControlVolume = true
+                )
+                AppResult.Success(next)
+            }
+            is AppResult.Error -> res
+        }
+    }
+
+    suspend fun toggleDeviceMute(device: CastDevice): AppResult<Boolean> {
+        if (!device.capabilities.supportsMute) {
+            return AppResult.Error("Mute unsupported by ${device.friendlyName}")
+        }
+        val currentMute = when (val muteRes = dlnaController.getMute(device.udn)) {
+            is AppResult.Success -> muteRes.data
+            is AppResult.Error -> _playbackState.value.isMuted
+        }
+        val nextMute = !currentMute
+        val res = dlnaController.setMute(device.udn, nextMute)
+        return when (res) {
+            is AppResult.Success -> {
+                _playbackState.value = _playbackState.value.copy(isMuted = nextMute)
+                AppResult.Success(nextMute)
+            }
+            is AppResult.Error -> res
+        }
+    }
+
     suspend fun selectPlaylistIndex(index: Int): AppResult<CastSession> {
         val current = _activeSession.value ?: return AppResult.Error("No active session")
         if (index !in current.mediaItems.indices) {
@@ -411,7 +452,11 @@ class CastManager(
                 if (_playbackState.value.transportState == TransportState.PAUSED) continue
 
                 val nextIdx = (session.currentIndex + 1) % session.mediaItems.size
-                selectPlaylistIndex(nextIdx)
+                // Launch on independent manager scope so stopInternal()'s slideshowJob.cancel()
+                // does not cancel the transition to the next photo.
+                scope.launch {
+                    selectPlaylistIndex(nextIdx)
+                }
                 break
             }
         }

@@ -40,6 +40,10 @@ class SettingsViewModel(
         viewModelScope.launch { dataStoreManager.updateSlideshowInterval(seconds) }
     }
 
+    fun setOngoingRemoteNotification(enabled: Boolean) {
+        viewModelScope.launch { dataStoreManager.updateOngoingRemoteNotification(enabled) }
+    }
+
     fun clearSavedDevice() {
         viewModelScope.launch { deviceRepository.clearSavedDevice() }
     }

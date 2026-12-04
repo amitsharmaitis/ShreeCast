@@ -117,7 +117,10 @@ class ConnectDeviceViewModel(
         _scannedWifi.value = null
     }
 
-    fun pairDirectTvFromQr(pairing: QrScanResult.TvPairing) {
+    fun pairDirectTvFromQr(
+        pairing: QrScanResult.TvPairing,
+        onConnected: ((CastDevice) -> Unit)? = null
+    ) {
         if (qrPairJob?.isActive == true) return
         _qrErrorMessage.value = null
         qrPairJob = viewModelScope.launch {
@@ -125,7 +128,11 @@ class ConnectDeviceViewModel(
             when (val res = deviceRepository.pairDirectTv(pairing)) {
                 is AppResult.Success -> {
                     _selectedUdn.value = res.data.udn
-                    _uiState.value = AppUiState.DevicesFound(devices.value)
+                    if (onConnected != null) {
+                        connectSelected(onConnected)
+                    } else {
+                        _uiState.value = AppUiState.DevicesFound(devices.value)
+                    }
                 }
                 is AppResult.Error -> {
                     _qrErrorMessage.value = res.message
@@ -138,6 +145,22 @@ class ConnectDeviceViewModel(
                 }
             }
         }
+    }
+
+    fun connectByIpAddress(
+        rawIp: String,
+        onConnected: (CastDevice) -> Unit
+    ) {
+        val cleanIp = rawIp.trim()
+        val ipRegex = Regex("""^(\d{1,3}\.){3}\d{1,3}$""")
+        if (!ipRegex.matches(cleanIp)) {
+            _qrErrorMessage.value = "Enter a valid local IPv4 address (e.g. 192.168.1.50)."
+            return
+        }
+        pairDirectTvFromQr(
+            pairing = QrScanResult.TvPairing(ipAddress = cleanIp),
+            onConnected = onConnected
+        )
     }
 
     fun connectSelected(onConnected: (CastDevice) -> Unit) {

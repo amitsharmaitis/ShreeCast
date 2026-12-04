@@ -126,17 +126,33 @@ class LgWebOsRemoteClient {
                     return@withLock AppResult.Error("LG TV remote not paired.", errorCode = "NOT_PAIRED")
                 }
                 return@withLock try {
+                    val reqId = "cmd_${msgCounter.getAndIncrement()}"
                     val req = JSONObject().apply {
-                        put("id", "cmd_${msgCounter.getAndIncrement()}")
+                        put("id", reqId)
                         put("type", "request")
                         put("uri", uri)
                         put("payload", payload)
                     }
                     sendWebSocketText(out, req.toString())
-                    readWebSocketText(inp)
+                    val rawResp = readWebSocketText(inp)
+                        ?: return@withLock AppResult.Error("LG TV closed the control connection.", errorCode = "LG_CLOSED")
+                    val json = runCatching { JSONObject(rawResp) }.getOrNull()
+                    if (json != null) {
+                        val type = json.optString("type")
+                        if (type == "error") {
+                            val errMsg = json.optString("error", "LG TV rejected command")
+                            return@withLock AppResult.Error(errMsg, errorCode = "LG_CMD_ERROR")
+                        }
+                        val payloadObj = json.optJSONObject("payload")
+                        if (payloadObj != null && payloadObj.has("returnValue") && !payloadObj.optBoolean("returnValue", true)) {
+                            val errorText = payloadObj.optString("errorText", "Command not supported by LG TV")
+                            return@withLock AppResult.Error(errorText, errorCode = "LG_CMD_REJECTED")
+                        }
+                    }
                     AppResult.Success(Unit)
                 } catch (e: Exception) {
                     AppLogger.w("LgWebOsClient", "SSAP command failed: $uri", e)
+                    disconnectLocked()
                     AppResult.Error("Failed sending command to LG TV.", e, "LG_CMD_FAILED")
                 }
             }

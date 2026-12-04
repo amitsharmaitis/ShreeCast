@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 class DeviceRepositoryImpl(
     private val discoveryService: DeviceDiscoveryService,
@@ -52,6 +53,44 @@ class DeviceRepositoryImpl(
         .stateIn(scope, SharingStarted.Eagerly, emptyList())
 
     private var scanJob: Job? = null
+    private var lastAutoReconnectUdn: String? = null
+
+    init {
+        scope.launch {
+            networkMonitor.networkStatus.collect { status ->
+                if (!status.isWifiConnected) {
+                    lastAutoReconnectUdn = null
+                    if (_connectedDevice.value != null) {
+                        _connectedDevice.value = null
+                    }
+                } else {
+                    tryAutoReconnectSavedTv()
+                }
+            }
+        }
+        scope.launch {
+            discoveredDevices.collect { list ->
+                val connected = _connectedDevice.value
+                if (connected != null && list.none { it.udn == connected.udn }) {
+                    //Keep connected unless offline or explicit disconnect/verify failure
+                }
+                if (_connectedDevice.value == null && networkMonitor.networkStatus.value.isWifiConnected) {
+                    tryAutoReconnectSavedTv()
+                }
+            }
+        }
+    }
+
+    private suspend fun tryAutoReconnectSavedTv() {
+        if (_connectedDevice.value != null) return
+        val settings = runCatching { dataStoreManager.settingsFlow.firstOrNull() }.getOrNull() ?: return
+        if (!settings.autoReconnectSavedTv) return
+        val saved = dataStoreManager.savedDeviceFlow.firstOrNull() ?: return
+        if (lastAutoReconnectUdn == saved.udn) return
+        val match = discoveredDevices.value.firstOrNull { it.udn == saved.udn } ?: return
+        lastAutoReconnectUdn = saved.udn
+        connectToDevice(match)
+    }
 
     override suspend fun startDiscovery(timeoutMs: Long): AppResult<List<CastDevice>> {
         val network = networkMonitor.networkStatus.value

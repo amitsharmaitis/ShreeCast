@@ -98,6 +98,7 @@ fun CameraCastScreen(
     }
     var useFrontCamera by remember { mutableStateOf(false) }
     var isBroadcasting by remember { mutableStateOf(false) }
+    val broadcastingFlag = remember { java.util.concurrent.atomic.AtomicBoolean(false) }
     var endpoints by remember { mutableStateOf<LiveStreamEndpoints?>(null) }
     var statusMessage by remember { mutableStateOf<String?>(null) }
 
@@ -115,6 +116,7 @@ fun CameraCastScreen(
 
     fun stopBroadcast() {
         isBroadcasting = false
+        broadcastingFlag.set(false)
         endpoints = null
         appContainer.localMediaHttpServer.stop()
         val dev = connectedDevice
@@ -127,7 +129,7 @@ fun CameraCastScreen(
 
     DisposableEffect(Unit) {
         onDispose {
-            if (isBroadcasting) {
+            if (broadcastingFlag.getAndSet(false)) {
                 appContainer.localMediaHttpServer.stop()
             }
         }
@@ -144,6 +146,7 @@ fun CameraCastScreen(
                     val live = res.data
                     endpoints = live
                     isBroadcasting = true
+                    broadcastingFlag.set(true)
                     val dev = connectedDevice
                     if (dev != null) {
                         val item = MediaItem(
@@ -236,7 +239,7 @@ fun CameraCastScreen(
 
                                 analysis.setAnalyzer(executor) { imageProxy ->
                                     try {
-                                        if (isBroadcasting) {
+                                        if (broadcastingFlag.get()) {
                                             val now = System.currentTimeMillis()
                                             if (now - lastPushMs.get() >= 80L) {
                                                 lastPushMs.set(now)
@@ -269,7 +272,7 @@ fun CameraCastScreen(
 
                     DisposableEffect(Unit) {
                         onDispose {
-                            executor.shutdown()
+                            executor.shutdownNow()
                         }
                     }
 

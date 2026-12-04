@@ -5,6 +5,7 @@ import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,6 +22,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -43,7 +45,6 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -54,6 +55,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shreecast.app.domain.model.MediaType
@@ -96,7 +98,9 @@ fun OnlineImagesScreen(
     var isSearching by remember { mutableStateOf(false) }
     var searchError by remember { mutableStateOf<String?>(null) }
     var results by remember { mutableStateOf<List<OnlineImageItem>>(emptyList()) }
-    val thumbCache = remember { mutableStateMapOf<String, Bitmap>() }
+    val thumbLru = remember {
+        object : android.util.LruCache<String, Bitmap>(24) {}
+    }
 
     fun runSearch(searchTerm: String) {
         val clean = searchTerm.trim()
@@ -194,7 +198,9 @@ fun OnlineImagesScreen(
             )
 
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 listOf("Mountains", "Space", "Ocean", "Architecture").forEach { topic ->
@@ -268,14 +274,17 @@ fun OnlineImagesScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 items(results, key = { it.fullUrl }) { item ->
-                    val cachedBitmap = thumbCache[item.thumbUrl]
-                    if (cachedBitmap == null) {
+                    var itemBitmap by remember(item.thumbUrl) {
+                        mutableStateOf(thumbLru.get(item.thumbUrl))
+                    }
+                    if (itemBitmap == null) {
                         LaunchedEffect(item.thumbUrl) {
                             val bmp = withContext(Dispatchers.IO) {
-                                decodeBitmapFromUrl(item.thumbUrl)
+                                decodeBitmapFromUrl(item.thumbUrl, maxDim = 480)
                             }
                             if (bmp != null) {
-                                thumbCache[item.thumbUrl] = bmp
+                                thumbLru.put(item.thumbUrl, bmp)
+                                itemBitmap = bmp
                             }
                         }
                     }
@@ -296,9 +305,9 @@ fun OnlineImagesScreen(
                                     .background(SurfaceElevated),
                                 contentAlignment = Alignment.Center
                             ) {
-                                if (cachedBitmap != null) {
+                                if (itemBitmap != null) {
                                     Image(
-                                        bitmap = cachedBitmap.asImageBitmap(),
+                                        bitmap = itemBitmap!!.asImageBitmap(),
                                         contentDescription = item.title,
                                         contentScale = ContentScale.Crop,
                                         modifier = Modifier.fillMaxSize()
@@ -317,6 +326,7 @@ fun OnlineImagesScreen(
                                     text = item.title,
                                     style = MaterialTheme.typography.bodySmall,
                                     maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.weight(1f)
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
@@ -345,41 +355,58 @@ private fun fetchWikimediaImages(query: String): Result<List<OnlineImageItem>> =
         readTimeout = 8_000
         setRequestProperty("User-Agent", "ShreeCastAndroid/1.0")
     }
-    val jsonText = conn.inputStream.bufferedReader().use { it.readText() }
-    val root = JSONObject(jsonText)
-    val pages = root.optJSONObject("query")?.optJSONObject("pages") ?: return@runCatching emptyList()
-    val items = mutableListOf<OnlineImageItem>()
-    val keys = pages.keys()
-    while (keys.hasNext()) {
-        val page = pages.getJSONObject(keys.next())
-        val rawTitle = page.optString("title").removePrefix("File:")
-        val infoArr = page.optJSONArray("imageinfo") ?: continue
-        if (infoArr.length() == 0) continue
-        val info = infoArr.getJSONObject(0)
-        val mime = info.optString("mime").lowercase()
-        if (mime !in setOf("image/jpeg", "image/jpg", "image/png", "image/webp")) continue
-        val fullUrl = info.optString("url")
-        val thumbUrl = info.optString("thumburl").ifBlank { fullUrl }
-        if (fullUrl.isBlank()) continue
-        items.add(
-            OnlineImageItem(
-                title = rawTitle.substringBeforeLast('.'),
-                thumbUrl = thumbUrl,
-                fullUrl = fullUrl,
-                mimeType = mime
+    try {
+        val jsonText = conn.inputStream.bufferedReader().use { it.readText() }
+        val root = JSONObject(jsonText)
+        val pages = root.optJSONObject("query")?.optJSONObject("pages") ?: return@runCatching emptyList()
+        val items = mutableListOf<OnlineImageItem>()
+        val keys = pages.keys()
+        while (keys.hasNext()) {
+            val page = pages.getJSONObject(keys.next())
+            val rawTitle = page.optString("title").removePrefix("File:")
+            val infoArr = page.optJSONArray("imageinfo") ?: continue
+            if (infoArr.length() == 0) continue
+            val info = infoArr.getJSONObject(0)
+            val mime = info.optString("mime").lowercase()
+            if (mime !in setOf("image/jpeg", "image/jpg", "image/png", "image/webp")) continue
+            val fullUrl = info.optString("url")
+            val thumbUrl = info.optString("thumburl").ifBlank { fullUrl }
+            if (fullUrl.isBlank()) continue
+            items.add(
+                OnlineImageItem(
+                    title = rawTitle.substringBeforeLast('.'),
+                    thumbUrl = thumbUrl,
+                    fullUrl = fullUrl,
+                    mimeType = mime
+                )
             )
-        )
+        }
+        items
+    } finally {
+        conn.disconnect()
     }
-    items
 }
 
-private fun decodeBitmapFromUrl(url: String): Bitmap? = runCatching {
+private fun decodeBitmapFromUrl(url: String, maxDim: Int = 480): Bitmap? = runCatching {
     val conn = (URL(url).openConnection() as HttpURLConnection).apply {
         connectTimeout = 6_000
         readTimeout = 6_000
         setRequestProperty("User-Agent", "ShreeCastAndroid/1.0")
     }
-    conn.inputStream.use { BitmapFactory.decodeStream(it) }
+    try {
+        val bytes = conn.inputStream.use { it.readBytes() }
+        if (bytes.size > 12 * 1024 * 1024) return@runCatching null
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        var sample = 1
+        while (bounds.outWidth / sample > maxDim * 2 || bounds.outHeight / sample > maxDim * 2) {
+            sample *= 2
+        }
+        val opts = BitmapFactory.Options().apply { inSampleSize = sample }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)
+    } finally {
+        conn.disconnect()
+    }
 }.getOrNull()
 
 private fun downloadImageBytes(url: String): ByteArray? = runCatching {
@@ -388,6 +415,10 @@ private fun downloadImageBytes(url: String): ByteArray? = runCatching {
         readTimeout = 10_000
         setRequestProperty("User-Agent", "ShreeCastAndroid/1.0")
     }
-    val bytes = conn.inputStream.use { it.readBytes() }
-    if (bytes.size <= 16 * 1024 * 1024) bytes else null
+    try {
+        val bytes = conn.inputStream.use { it.readBytes() }
+        if (bytes.size <= 16 * 1024 * 1024) bytes else null
+    } finally {
+        conn.disconnect()
+    }
 }.getOrNull()

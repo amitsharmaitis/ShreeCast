@@ -7,6 +7,7 @@ import com.shreecast.app.casting.DlnaController
 import com.shreecast.app.casting.LocalMediaHttpServer
 import com.shreecast.app.casting.MediaStreamHandler
 import com.shreecast.app.casting.MulticastLockManager
+import com.shreecast.app.casting.SmartRemoteController
 import com.shreecast.app.core.network.LocalIpProvider
 import com.shreecast.app.core.network.NetworkMonitor
 import com.shreecast.app.data.local.DataStoreManager
@@ -18,6 +19,7 @@ import com.shreecast.app.domain.usecase.CastMediaUseCase
 import com.shreecast.app.domain.usecase.ConnectDeviceUseCase
 import com.shreecast.app.domain.usecase.DiscoverDevicesUseCase
 import com.shreecast.app.domain.usecase.StopCastingUseCase
+import com.shreecast.app.system.SystemIntegrationCoordinator
 
 class AppContainer(application: Application) {
     val localIpProvider = LocalIpProvider(application)
@@ -39,6 +41,16 @@ class AppContainer(application: Application) {
         networkMonitor = networkMonitor
     )
 
+    val smartRemoteController = SmartRemoteController(deviceRepository, castManager)
+
+    val systemIntegrationCoordinator = SystemIntegrationCoordinator(
+        context = application.applicationContext,
+        deviceRepository = deviceRepository,
+        castManager = castManager,
+        smartRemoteController = smartRemoteController,
+        dataStoreManager = dataStoreManager
+    )
+
     val mediaRepository: MediaRepository = MediaRepositoryImpl(application.contentResolver)
 
     val discoverDevicesUseCase = DiscoverDevicesUseCase(deviceRepository)
@@ -55,6 +67,7 @@ class ShreeCastApplication : Application() {
         super.onCreate()
         container = AppContainer(this)
         container.networkMonitor.startMonitoring()
+        container.systemIntegrationCoordinator.start()
     }
 
     override fun onTerminate() {

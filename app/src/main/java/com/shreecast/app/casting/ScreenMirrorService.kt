@@ -191,9 +191,9 @@ class ScreenMirrorService : Service() {
 
                 val plane = image.planes.firstOrNull() ?: return@setOnImageAvailableListener
                 val buffer = plane.buffer
-                val pixelStride = plane.pixelStride
+                val pixelStride = plane.pixelStride.coerceAtLeast(1)
                 val rowStride = plane.rowStride
-                val rowPadding = rowStride - pixelStride * targetWidth
+                val rowPadding = (rowStride - pixelStride * targetWidth).coerceAtLeast(0)
 
                 val rawBitmap = Bitmap.createBitmap(
                     targetWidth + rowPadding / pixelStride,
@@ -244,6 +244,12 @@ class ScreenMirrorService : Service() {
             (application as ShreeCastApplication).container.localMediaHttpServer.stop()
         }
         _state.value = ScreenMirrorState(isMirroring = false, endpoints = null, statusNote = null)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            stopForeground(STOP_FOREGROUND_REMOVE)
+        } else {
+            @Suppress("DEPRECATION")
+            stopForeground(true)
+        }
     }
 
     private fun stopCaptureResources() {

@@ -33,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
@@ -133,16 +134,16 @@ fun VideoPickerScreen(
                                         .background(MaterialTheme.colorScheme.primaryContainer),
                                     contentAlignment = Alignment.Center
                                 ) {
+                                    Icon(
+                                        Icons.Default.Movie,
+                                        contentDescription = null,
+                                        tint = ShreeSecondaryBlue.copy(alpha = 0.7f)
+                                    )
                                     AsyncImage(
                                         model = item.uri,
                                         contentDescription = item.displayName,
                                         contentScale = ContentScale.Crop,
                                         modifier = Modifier.fillMaxSize()
-                                    )
-                                    Icon(
-                                        Icons.Default.Movie,
-                                        contentDescription = null,
-                                        tint = ShreeSecondaryBlue.copy(alpha = 0.7f)
                                     )
                                 }
                                 Spacer(modifier = Modifier.width(12.dp))
@@ -150,7 +151,8 @@ fun VideoPickerScreen(
                                     Text(
                                         text = item.displayName,
                                         style = MaterialTheme.typography.titleMedium,
-                                        maxLines = 2
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                     Spacer(modifier = Modifier.height(4.dp))
                                     val metaParts = listOfNotNull(
@@ -162,7 +164,9 @@ fun VideoPickerScreen(
                                     Text(
                                         text = metaParts.joinToString(" · "),
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 }
                             }

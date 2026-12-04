@@ -85,7 +85,7 @@ fun WebCastingScreen(
     val isStartingCast by viewModel.isStartingCast.collectAsStateWithLifecycle()
     val homeError by viewModel.homeError.collectAsStateWithLifecycle()
 
-    var addressText by remember { mutableStateOf("https://archive.org/details/movies") }
+    var addressText by remember { mutableStateOf("https://www.google.com") }
     var pageProgress by remember { mutableIntStateOf(0) }
     var showMediaSheet by remember { mutableStateOf(false) }
     val detectedMedia = remember { mutableStateListOf<DetectedWebMedia>() }

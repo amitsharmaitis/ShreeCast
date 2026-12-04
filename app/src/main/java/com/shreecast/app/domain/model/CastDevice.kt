@@ -39,9 +39,17 @@ data class CastDevice(
     val connectionStatus: DeviceConnectionStatus = DeviceConnectionStatus.DISCOVERED
 ) {
     val displaySubtitle: String
-        get() = listOfNotNull(manufacturer, modelName)
-            .filter { it.isNotBlank() }
-            .distinct()
-            .joinToString(" · ")
-            .ifBlank { ipAddress }
+        get() {
+            val details = listOfNotNull(manufacturer, modelName)
+                .map { it.trim() }
+                .filter { it.isNotBlank() }
+                .distinct()
+                .joinToString(" · ")
+            val hasRealIp = ipAddress.isNotBlank() && !ipAddress.equals("Unknown IP", ignoreCase = true)
+            return when {
+                details.isNotBlank() && hasRealIp -> "$details · $ipAddress"
+                details.isNotBlank() -> details
+                else -> ipAddress
+            }
+        }
 }

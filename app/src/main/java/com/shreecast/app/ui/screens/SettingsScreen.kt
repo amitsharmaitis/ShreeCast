@@ -1,5 +1,10 @@
 package com.shreecast.app.ui.screens
 
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -8,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -32,8 +38,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.shreecast.app.core.permissions.PermissionManager
 import com.shreecast.app.data.local.ThemeMode
 import com.shreecast.app.ui.components.ShreeCard
 import com.shreecast.app.ui.components.ShreeOutlinedButton
@@ -48,9 +56,23 @@ fun SettingsScreen(
     onBack: () -> Unit,
     onResetAppDataComplete: () -> Unit
 ) {
+    val context = LocalContext.current
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val savedDevice by viewModel.savedDevice.collectAsStateWithLifecycle()
     var showResetConfirmation by remember { mutableStateOf(false) }
+    var notificationPermissionNote by remember { mutableStateOf<String?>(null) }
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            notificationPermissionNote = null
+            viewModel.setOngoingRemoteNotification(true)
+        } else {
+            notificationPermissionNote = "Notification permission denied. Grant it in App Settings to show TV controls on your lock screen."
+            viewModel.setOngoingRemoteNotification(false)
+        }
+    }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -60,7 +82,10 @@ fun SettingsScreen(
                     containerColor = MaterialTheme.colorScheme.background
                 ),
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(
+                        onClick = onBack,
+                        modifier = Modifier.size(48.dp)
+                    ) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 },
@@ -80,7 +105,12 @@ fun SettingsScreen(
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text("Appearance", style = MaterialTheme.typography.titleMedium)
                     Spacer(modifier = Modifier.height(10.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
                         ThemeMode.entries.forEach { mode ->
                             FilterChip(
                                 selected = settings.themeMode == mode,
@@ -99,7 +129,74 @@ fun SettingsScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(end = 12.dp)
+                        ) {
+                            Text("Lock Screen TV Remote Notification", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                text = "Show persistent Power, Volume, Mute & Disconnect actions while connected to a TV.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Switch(
+                            checked = settings.ongoingRemoteNotificationEnabled,
+                            onCheckedChange = { enable ->
+                                if (!enable) {
+                                    notificationPermissionNote = null
+                                    viewModel.setOngoingRemoteNotification(false)
+                                } else if (PermissionManager.hasNotificationPermission(context)) {
+                                    notificationPermissionNote = null
+                                    viewModel.setOngoingRemoteNotification(true)
+                                } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                } else {
+                                    viewModel.setOngoingRemoteNotification(true)
+                                }
+                            }
+                        )
+                    }
+
+                    notificationPermissionNote?.let { note ->
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = note,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        TextButton(
+                            onClick = {
+                                context.startActivity(PermissionManager.createAppSettingsIntent(context))
+                            }
+                        ) {
+                            Text("Open App Settings")
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Text(
+                        text = "Tip: You can also add the 'TV Remote' Quick Settings tile or place the 'ShreeCast Remote' Home Screen widget for one-tap access.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            ShreeCard(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(end = 12.dp)
+                        ) {
                             Text("Revalidate Last TV", style = MaterialTheme.typography.titleMedium)
                             Text(
                                 text = "Check availability of your previously connected TV when scanning.",

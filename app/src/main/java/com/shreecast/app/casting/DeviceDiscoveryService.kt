@@ -50,21 +50,66 @@ import java.util.concurrent.ConcurrentHashMap
  */
 object DeviceDeduplicator {
     fun mergeDevice(existing: List<CastDevice>, incoming: CastDevice): List<CastDevice> {
-        val map = LinkedHashMap<String, CastDevice>()
+        val byUdn = LinkedHashMap<String, CastDevice>()
         for (item in existing) {
-            map[item.udn] = item
+            byUdn[item.udn] = item
         }
-        val previous = map[incoming.udn]
-        map[incoming.udn] = if (previous != null && previous.connectionStatus == DeviceConnectionStatus.CONNECTED) {
+        val previous = byUdn[incoming.udn]
+        val mergedIncoming = if (previous != null && previous.connectionStatus == DeviceConnectionStatus.CONNECTED) {
             incoming.copy(connectionStatus = DeviceConnectionStatus.CONNECTED)
         } else {
             incoming
         }
-        return map.values.sortedBy { it.friendlyName.lowercase() }
+        byUdn[incoming.udn] = mergedIncoming
+
+        // Collapse multi-NIC or multi-UDN UPnP advertisements representing the same physical device
+        val byPhysical = LinkedHashMap<String, CastDevice>()
+        for (candidate in byUdn.values) {
+            val key = physicalKey(candidate)
+            val current = byPhysical[key]
+            if (current == null) {
+                byPhysical[key] = candidate
+            } else {
+                byPhysical[key] = pickBetterDevice(current, candidate)
+            }
+        }
+        return byPhysical.values.sortedBy { it.friendlyName.lowercase() }
     }
 
     fun removeDevice(existing: List<CastDevice>, udn: String): List<CastDevice> {
         return existing.filterNot { it.udn == udn }
+    }
+
+    private fun physicalKey(device: CastDevice): String {
+        val normName = device.friendlyName.trim().lowercase()
+        val normMfg = device.manufacturer.orEmpty().trim().lowercase()
+        return if (normMfg.isNotBlank()) {
+            "$normName|$normMfg"
+        } else {
+            "$normName|${device.ipAddress.trim().lowercase()}"
+        }
+    }
+
+    private fun pickBetterDevice(first: CastDevice, second: CastDevice): CastDevice {
+        if (first.connectionStatus == DeviceConnectionStatus.CONNECTED) return first
+        if (second.connectionStatus == DeviceConnectionStatus.CONNECTED) return second
+        val firstScore = capabilityScore(first)
+        val secondScore = capabilityScore(second)
+        return if (secondScore > firstScore) second else first
+    }
+
+    private fun capabilityScore(device: CastDevice): Int {
+        var score = 0
+        if (device.capabilities.hasAvTransport) score += 100
+        if (device.capabilities.hasRenderingControl) score += 20
+        if (device.capabilities.hasConnectionManager) score += 10
+        if (device.ipAddress.startsWith("192.168.") ||
+            device.ipAddress.startsWith("10.") ||
+            device.ipAddress.startsWith("172.")
+        ) {
+            score += 5
+        }
+        return score
     }
 }
 
@@ -429,9 +474,16 @@ class DeviceDiscoveryService(
     }
 
     private fun isMediaRenderer(device: RemoteDevice): Boolean {
-        val typeMatch = device.type?.type.equals("MediaRenderer", ignoreCase = true)
         val hasAvTransport = device.findService(AV_TRANSPORT_TYPE) != null
-        return typeMatch || hasAvTransport
+        if (!hasAvTransport) return false
+        val host = device.identity?.descriptorURL?.host.orEmpty()
+        return isValidLanHost(host)
+    }
+
+    private fun isValidLanHost(host: String): Boolean {
+        if (host.isBlank()) return false
+        if (host == "127.0.0.1" || host == "::1" || host.startsWith("169.254.")) return false
+        return true
     }
 
     private fun mapRemoteDevice(device: RemoteDevice): CastDevice {

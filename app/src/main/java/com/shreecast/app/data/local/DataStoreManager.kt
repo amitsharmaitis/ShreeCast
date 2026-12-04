@@ -32,7 +32,8 @@ data class AppSettings(
     val themeMode: ThemeMode = ThemeMode.DARK,
     val autoReconnectSavedTv: Boolean = true,
     val discoveryTimeoutSeconds: Int = 10,
-    val slideshowIntervalSeconds: Int = 5
+    val slideshowIntervalSeconds: Int = 5,
+    val ongoingRemoteNotificationEnabled: Boolean = false
 )
 
 internal object UserHistoryJsonCodec {
@@ -138,6 +139,7 @@ class DataStoreManager(private val context: Context) {
         val AUTO_RECONNECT = booleanPreferencesKey("auto_reconnect_saved_tv")
         val DISCOVERY_TIMEOUT_SEC = intPreferencesKey("discovery_timeout_sec")
         val SLIDESHOW_INTERVAL_SEC = intPreferencesKey("slideshow_interval_sec")
+        val ONGOING_REMOTE_NOTIFICATION = booleanPreferencesKey("ongoing_remote_notification")
     }
 
     val savedDeviceFlow: Flow<SavedDeviceSummary?> = context.dataStore.data.map { prefs ->
@@ -167,7 +169,8 @@ class DataStoreManager(private val context: Context) {
             themeMode = theme,
             autoReconnectSavedTv = prefs[Keys.AUTO_RECONNECT] ?: true,
             discoveryTimeoutSeconds = (prefs[Keys.DISCOVERY_TIMEOUT_SEC] ?: 10).coerceIn(5, 30),
-            slideshowIntervalSeconds = (prefs[Keys.SLIDESHOW_INTERVAL_SEC] ?: 5).coerceIn(3, 30)
+            slideshowIntervalSeconds = (prefs[Keys.SLIDESHOW_INTERVAL_SEC] ?: 5).coerceIn(3, 30),
+            ongoingRemoteNotificationEnabled = prefs[Keys.ONGOING_REMOTE_NOTIFICATION] ?: false
         )
     }
 
@@ -243,6 +246,12 @@ class DataStoreManager(private val context: Context) {
     suspend fun updateSlideshowInterval(seconds: Int) {
         context.dataStore.edit { prefs ->
             prefs[Keys.SLIDESHOW_INTERVAL_SEC] = seconds.coerceIn(3, 30)
+        }
+    }
+
+    suspend fun updateOngoingRemoteNotification(enabled: Boolean) {
+        context.dataStore.edit { prefs ->
+            prefs[Keys.ONGOING_REMOTE_NOTIFICATION] = enabled
         }
     }
 

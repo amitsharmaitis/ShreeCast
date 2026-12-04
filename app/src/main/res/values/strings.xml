@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">ShreeCast</string>
+    <string name="tile_tv_remote_label">TV Remote</string>
+    <string name="widget_tv_remote_name">ShreeCast Remote</string>
+    <string name="widget_tv_remote_description">Quick TV remote controls for Power, Volume, Mute, and opening ShreeCast Remote.</string>
 </resources>
