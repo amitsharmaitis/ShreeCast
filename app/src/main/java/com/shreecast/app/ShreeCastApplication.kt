@@ -8,6 +8,7 @@ import com.shreecast.app.casting.LocalMediaHttpServer
 import com.shreecast.app.casting.MediaStreamHandler
 import com.shreecast.app.casting.MulticastLockManager
 import com.shreecast.app.casting.SmartRemoteController
+import com.shreecast.app.casting.VideoTranscoder
 import com.shreecast.app.core.network.LocalIpProvider
 import com.shreecast.app.core.network.NetworkMonitor
 import com.shreecast.app.data.local.DataStoreManager

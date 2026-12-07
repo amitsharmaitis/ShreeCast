@@ -132,7 +132,7 @@ class VideoTranscoder(private val context: Context) {
                         deferred.complete(
                             AppResult.Error(
                                 message = "This device lacks a decoder for ${displayName}'s video/audio codec (${exportException.errorCodeName}). Try playing locally in ExoPlayer.",
-                                throwable = exportException,
+                                cause = exportException,
                                 errorCode = "TRANSCODE_FAILED"
                             )
                         )
@@ -170,7 +170,7 @@ class VideoTranscoder(private val context: Context) {
             AppLogger.e("VideoTranscoder", "Unable to start Media3 Transformer", e)
             AppResult.Error(
                 message = "Fallback converter could not open this video format.",
-                throwable = e,
+                cause = e,
                 errorCode = "TRANSCODE_INIT_FAILED"
             )
         }
