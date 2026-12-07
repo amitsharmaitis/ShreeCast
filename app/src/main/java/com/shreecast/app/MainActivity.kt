@@ -69,7 +69,8 @@ class MainActivity : ComponentActivity() {
                 container.mediaRepository,
                 container.castMediaUseCase,
                 container.castManager,
-                container.networkMonitor
+                container.networkMonitor,
+                container.dataStoreManager
             )
         )[HomeViewModel::class.java]
 

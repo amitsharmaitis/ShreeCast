@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.shreecast.app.casting.CastManager
+import com.shreecast.app.casting.TranscodeState
 import com.shreecast.app.domain.model.CastError
 import com.shreecast.app.domain.model.CastSession
 import com.shreecast.app.domain.model.PlaybackState
@@ -19,6 +20,7 @@ class CastingViewModel(
     val activeSession: StateFlow<CastSession?> = castManager.activeSession
     val playbackState: StateFlow<PlaybackState> = castManager.playbackState
     val castError: StateFlow<CastError?> = castManager.castError
+    val transcodeState: StateFlow<TranscodeState> = castManager.transcodeState
 
     fun togglePlayPause() {
         viewModelScope.launch {

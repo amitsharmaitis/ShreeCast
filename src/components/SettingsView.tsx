@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowLeft, Moon, RotateCcw, Sun, Trash2 } from 'lucide-react';
+import { Moon, RotateCcw, Sun, Trash2 } from 'lucide-react';
 import { ShreeCastLogo } from './ShreeCastLogo';
 
 interface SettingsViewProps {
@@ -7,7 +7,6 @@ interface SettingsViewProps {
   autoReconnect: boolean;
   discoveryTimeoutSec: number;
   savedDevice: { udn: string; friendlyName: string } | null;
-  onBack: () => void;
   onToggleTheme: (dark: boolean) => void;
   onToggleAutoReconnect: (enabled: boolean) => void;
   onChangeDiscoveryTimeout: (seconds: number) => void;
@@ -20,7 +19,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   autoReconnect,
   discoveryTimeoutSec,
   savedDevice,
-  onBack,
   onToggleTheme,
   onToggleAutoReconnect,
   onChangeDiscoveryTimeout,
@@ -31,19 +29,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
   return (
     <div className="flex flex-col h-full bg-[#F7F8FC] dark:bg-[#0E1324] text-[#151B35] dark:text-[#F3F6FC] relative">
-      <div className="flex items-center gap-3 px-4 h-14 shrink-0 border-b border-[#E7EAF2] dark:border-[#27314F]">
-        <button
-          type="button"
-          onClick={onBack}
-          aria-label="Back to Home"
-          className="w-11 h-11 flex items-center justify-center rounded-xl hover:bg-black/5 dark:hover:bg-white/10"
-        >
-          <ArrowLeft className="w-5 h-5" />
-        </button>
+      <div className="flex-1 overflow-y-auto px-5 pt-2 pb-5 space-y-4">
         <h1 className="text-base font-bold">Settings</h1>
-      </div>
-
-      <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
         {/* Theme Selector */}
         <section className="bg-white dark:bg-[#161D35] rounded-2xl border border-[#E7EAF2] dark:border-[#27314F] p-4 space-y-3">
           <h2 className="text-sm font-bold">Appearance</h2>

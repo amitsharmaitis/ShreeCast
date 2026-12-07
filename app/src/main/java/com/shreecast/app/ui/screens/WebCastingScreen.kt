@@ -6,6 +6,7 @@ import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,7 +26,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.Cast
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.Photo
 import androidx.compose.material.icons.filled.Refresh
@@ -309,7 +309,21 @@ fun WebCastingScreen(
                     modifier = Modifier.height(320.dp)
                 ) {
                     items(detectedMedia, key = { it.url }) { item ->
-                        ShreeCard(modifier = Modifier.fillMaxWidth()) {
+                        ShreeCard(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    showMediaSheet = false
+                                    viewModel.castRemoteUrl(
+                                        remoteUrl = item.url,
+                                        displayName = item.title,
+                                        mimeType = item.mimeType,
+                                        mediaType = item.mediaType,
+                                        onCastStarted = onCastStarted,
+                                        onRequireDeviceConnection = onRequireDeviceConnection
+                                    )
+                                }
+                        ) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -337,22 +351,6 @@ fun WebCastingScreen(
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
-                                }
-                                Spacer(modifier = Modifier.width(8.dp))
-                                IconButton(
-                                    onClick = {
-                                        showMediaSheet = false
-                                        viewModel.castRemoteUrl(
-                                            remoteUrl = item.url,
-                                            displayName = item.title,
-                                            mimeType = item.mimeType,
-                                            mediaType = item.mediaType,
-                                            onCastStarted = onCastStarted,
-                                            onRequireDeviceConnection = onRequireDeviceConnection
-                                        )
-                                    }
-                                ) {
-                                    Icon(Icons.Default.Cast, contentDescription = "Cast to TV", tint = MirrorBlue)
                                 }
                             }
                         }

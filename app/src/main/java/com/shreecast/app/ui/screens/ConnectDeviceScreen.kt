@@ -533,6 +533,17 @@ fun ConnectDeviceScreen(
                         onValueChange = { manualIp = it },
                         singleLine = true,
                         placeholder = { Text("192.168.1.50") },
+                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                            imeAction = androidx.compose.ui.text.input.ImeAction.Done
+                        ),
+                        keyboardActions = androidx.compose.foundation.text.KeyboardActions(
+                            onDone = {
+                                showIpDialog = false
+                                viewModel.connectByIpAddress(manualIp) {
+                                    onConnectedNavigateHome()
+                                }
+                            }
+                        ),
                         modifier = Modifier.fillMaxWidth()
                     )
                 }

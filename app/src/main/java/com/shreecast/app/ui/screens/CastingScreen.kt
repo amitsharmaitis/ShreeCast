@@ -25,7 +25,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.BurstMode
-import androidx.compose.material.icons.filled.CastConnected
+import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SkipNext
@@ -85,6 +85,7 @@ fun CastingScreen(
     val session by viewModel.activeSession.collectAsStateWithLifecycle()
     val playback by viewModel.playbackState.collectAsStateWithLifecycle()
     val castError by viewModel.castError.collectAsStateWithLifecycle()
+    val transcodeState by viewModel.transcodeState.collectAsStateWithLifecycle()
 
     if (castError != null) {
         ErrorScreen(
@@ -187,6 +188,27 @@ fun CastingScreen(
             verticalArrangement = Arrangement.spacedBy(18.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            val activeTranscode = transcodeState
+            if (activeTranscode is com.shreecast.app.casting.TranscodeState.Converting) {
+                ShreeCard(modifier = Modifier.fillMaxWidth()) {
+                    Column(
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = "Optimizing ${activeTranscode.fileName} for TV (${activeTranscode.progressPercent}%)...",
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        androidx.compose.material3.LinearProgressIndicator(
+                            progress = { activeTranscode.progressPercent / 100f },
+                            modifier = Modifier.fillMaxWidth(),
+                            color = MirrorBlue
+                        )
+                    }
+                }
+            }
+
             ShreeCard(modifier = Modifier.fillMaxWidth()) {
                 Box(
                     modifier = Modifier
@@ -208,7 +230,7 @@ fun CastingScreen(
                         uriStr.startsWith("http://", ignoreCase = true) || uriStr.startsWith("https://", ignoreCase = true) -> {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Icon(
-                                    imageVector = Icons.Default.CastConnected,
+                                    imageVector = Icons.Default.Movie,
                                     contentDescription = null,
                                     tint = MirrorBlue,
                                     modifier = Modifier.size(48.dp)

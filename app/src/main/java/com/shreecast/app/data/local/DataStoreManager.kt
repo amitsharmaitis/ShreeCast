@@ -12,10 +12,12 @@ import androidx.datastore.preferences.preferencesDataStore
 import com.shreecast.app.domain.model.CastSessionResult
 import com.shreecast.app.domain.model.CastingHistoryEntry
 import com.shreecast.app.domain.model.MediaType
+import com.shreecast.app.domain.model.PlaybackBookmark
 import com.shreecast.app.domain.model.RecentDevice
 import com.shreecast.app.domain.model.UserHistoryReducer
 import com.shreecast.app.domain.repository.SavedDeviceSummary
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import org.json.JSONArray
 import org.json.JSONObject
@@ -123,6 +125,51 @@ internal object UserHistoryJsonCodec {
             }
         }.getOrDefault(emptyList())
     }
+
+    fun encodePlaybackBookmarks(entries: List<PlaybackBookmark>): String {
+        val arr = JSONArray()
+        for (b in entries) {
+            arr.put(
+                JSONObject().apply {
+                    put("mediaKey", b.mediaKey)
+                    put("uriString", b.uriString)
+                    put("displayName", b.displayName)
+                    put("positionMs", b.positionMs)
+                    put("durationMs", b.durationMs)
+                    put("updatedAtMs", b.updatedAtMs)
+                }
+            )
+        }
+        return arr.toString()
+    }
+
+    fun decodePlaybackBookmarks(raw: String?): List<PlaybackBookmark> {
+        if (raw.isNullOrBlank()) return emptyList()
+        return runCatching {
+            val arr = JSONArray(raw)
+            buildList {
+                for (i in 0 until arr.length()) {
+                    val obj = arr.optJSONObject(i) ?: continue
+                    val mediaKey = obj.optString("mediaKey")
+                    val uriString = obj.optString("uriString")
+                    val displayName = obj.optString("displayName")
+                    val pos = obj.optLong("positionMs", 0L)
+                    if (mediaKey.isNotBlank() && uriString.isNotBlank() && pos > 0L) {
+                        add(
+                            PlaybackBookmark(
+                                mediaKey = mediaKey,
+                                uriString = uriString,
+                                displayName = displayName,
+                                positionMs = pos,
+                                durationMs = obj.optLong("durationMs", 0L),
+                                updatedAtMs = obj.optLong("updatedAtMs", 0L)
+                            )
+                        )
+                    }
+                }
+            }
+        }.getOrDefault(emptyList())
+    }
 }
 
 class DataStoreManager(private val context: Context) {
@@ -134,6 +181,7 @@ class DataStoreManager(private val context: Context) {
 
         val RECENT_DEVICES_JSON = stringPreferencesKey("recent_devices_json")
         val CASTING_HISTORY_JSON = stringPreferencesKey("casting_history_json")
+        val PLAYBACK_BOOKMARKS_JSON = stringPreferencesKey("playback_bookmarks_json")
 
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val AUTO_RECONNECT = booleanPreferencesKey("auto_reconnect_saved_tv")
@@ -159,6 +207,10 @@ class DataStoreManager(private val context: Context) {
 
     val castingHistoryFlow: Flow<List<CastingHistoryEntry>> = context.dataStore.data.map { prefs ->
         UserHistoryJsonCodec.decodeCastingHistory(prefs[Keys.CASTING_HISTORY_JSON])
+    }
+
+    val playbackBookmarksFlow: Flow<List<PlaybackBookmark>> = context.dataStore.data.map { prefs ->
+        UserHistoryJsonCodec.decodePlaybackBookmarks(prefs[Keys.PLAYBACK_BOOKMARKS_JSON])
     }
 
     val settingsFlow: Flow<AppSettings> = context.dataStore.data.map { prefs ->
@@ -223,6 +275,48 @@ class DataStoreManager(private val context: Context) {
             val updated = UserHistoryReducer.updateHistoryResult(existing, sessionId, result)
             prefs[Keys.CASTING_HISTORY_JSON] = UserHistoryJsonCodec.encodeCastingHistory(updated)
         }
+    }
+
+    suspend fun savePlaybackPosition(
+        uriString: String,
+        displayName: String,
+        sizeBytes: Long,
+        positionMs: Long,
+        durationMs: Long
+    ) {
+        val mediaKey = UserHistoryReducer.buildBookmarkKey(uriString, displayName, sizeBytes)
+        val nearEnd = durationMs > 10_000L && positionMs >= (durationMs - 4_000L)
+        context.dataStore.edit { prefs ->
+            val existing = UserHistoryJsonCodec.decodePlaybackBookmarks(prefs[Keys.PLAYBACK_BOOKMARKS_JSON])
+            val updated = if (positionMs < 3_000L || nearEnd) {
+                UserHistoryReducer.removeBookmark(existing, mediaKey, uriString)
+            } else {
+                UserHistoryReducer.recordBookmark(
+                    existing = existing,
+                    incoming = PlaybackBookmark(
+                        mediaKey = mediaKey,
+                        uriString = uriString,
+                        displayName = displayName,
+                        positionMs = positionMs,
+                        durationMs = durationMs,
+                        updatedAtMs = System.currentTimeMillis()
+                    )
+                )
+            }
+            prefs[Keys.PLAYBACK_BOOKMARKS_JSON] = UserHistoryJsonCodec.encodePlaybackBookmarks(updated)
+        }
+    }
+
+    suspend fun getPlaybackPositionMs(
+        uriString: String,
+        displayName: String,
+        sizeBytes: Long
+    ): Long {
+        val mediaKey = UserHistoryReducer.buildBookmarkKey(uriString, displayName, sizeBytes)
+        val bookmarks = playbackBookmarksFlow.first()
+        return bookmarks.firstOrNull {
+            it.mediaKey == mediaKey || it.uriString == uriString
+        }?.positionMs ?: 0L
     }
 
     suspend fun updateThemeMode(themeMode: ThemeMode) {

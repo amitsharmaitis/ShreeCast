@@ -1,5 +1,10 @@
 package com.shreecast.app.ui.screens
 
+import android.Manifest
+import android.app.Activity
+import android.speech.RecognizerIntent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -16,14 +21,19 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -31,6 +41,7 @@ import androidx.compose.material.icons.automirrored.filled.Input
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FastForward
 import androidx.compose.material.icons.filled.FastRewind
 import androidx.compose.material.icons.filled.Gamepad
@@ -42,15 +53,18 @@ import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Podcasts
 import androidx.compose.material.icons.filled.PowerSettingsNew
 import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -60,6 +74,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -81,14 +96,21 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.shreecast.app.core.permissions.PermissionManager
+import com.shreecast.app.core.speech.VoiceSearchHelper
+import com.shreecast.app.core.speech.VoiceSearchState
+import com.shreecast.app.data.repository.MediaSearchMatcher
+import com.shreecast.app.domain.model.MediaItem
 import com.shreecast.app.domain.model.TransportState
 import com.shreecast.app.ui.theme.BorderSubtle
 import com.shreecast.app.ui.theme.IconAmber
@@ -111,8 +133,13 @@ import kotlin.math.sin
 fun RemoteScreen(
     viewModel: RemoteViewModel,
     onBackToApps: () -> Unit,
-    onOpenConnectDevice: () -> Unit
+    onOpenConnectDevice: () -> Unit,
+    libraryVideos: List<MediaItem> = emptyList(),
+    onRefreshVideoLibrary: () -> Unit = {},
+    onPlayMedia: (MediaItem) -> Unit = {},
+    onCastMedia: (MediaItem) -> Unit = {}
 ) {
+    val context = LocalContext.current
     val connectedDevice by viewModel.connectedDevice.collectAsStateWithLifecycle()
     val playbackState by viewModel.playbackState.collectAsStateWithLifecycle()
     val activeSession by viewModel.activeSession.collectAsStateWithLifecycle()
@@ -125,6 +152,63 @@ fun RemoteScreen(
 
     var showKeyboardDialog by remember { mutableStateOf(false) }
     var keyboardText by remember { mutableStateOf("") }
+    var showVoiceDialog by remember { mutableStateOf(false) }
+    var voiceQueryText by remember { mutableStateOf("") }
+    var micPermissionDenied by remember { mutableStateOf(false) }
+
+    val voiceHelper = remember(context) { VoiceSearchHelper(context) }
+    val voiceState by voiceHelper.state.collectAsStateWithLifecycle()
+
+    DisposableEffect(voiceHelper) {
+        onDispose { voiceHelper.destroy() }
+    }
+
+    val speechFallbackLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) { res ->
+        if (res.resultCode == Activity.RESULT_OK) {
+            val spoken = res.data
+                ?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+                ?.firstOrNull { it.isNotBlank() }
+                ?.trim()
+            if (!spoken.isNullOrEmpty()) {
+                voiceQueryText = spoken
+                showVoiceDialog = true
+            }
+        }
+    }
+
+    fun startVoiceRecognition() {
+        micPermissionDenied = false
+        showVoiceDialog = true
+        if (PermissionManager.hasVideoLibraryPermission(context)) {
+            onRefreshVideoLibrary()
+        }
+        if (voiceHelper.isInlineRecognitionAvailable()) {
+            voiceHelper.startListening { spoken ->
+                voiceQueryText = spoken
+            }
+        } else {
+            runCatching {
+                speechFallbackLauncher.launch(VoiceSearchHelper.createFallbackRecognizerIntent("Speak video title to search or cast"))
+            }.onFailure {
+                voiceHelper.startListening { spoken ->
+                    voiceQueryText = spoken
+                }
+            }
+        }
+    }
+
+    val micPermLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            startVoiceRecognition()
+        } else {
+            micPermissionDenied = true
+            showVoiceDialog = true
+        }
+    }
 
     LaunchedEffect(feedbackMessage) {
         if (feedbackMessage != null) {
@@ -218,22 +302,7 @@ fun RemoteScreen(
                         )
                     }
 
-                    Surface(
-                        onClick = onOpenConnectDevice,
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Default.Podcasts,
-                                contentDescription = "Connect TV device",
-                                tint = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                    }
+                    Spacer(modifier = Modifier.size(48.dp))
                 }
 
                 Spacer(modifier = Modifier.height(10.dp))
@@ -483,7 +552,11 @@ fun RemoteScreen(
                             borderColor = IconPurple,
                             onClick = {
                                 triggerHaptic()
-                                viewModel.sendFunctionKey("Voice Search")
+                                if (PermissionManager.hasRecordAudioPermission(context)) {
+                                    startVoiceRecognition()
+                                } else {
+                                    micPermLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                                }
                             }
                         )
                     }
@@ -556,29 +629,235 @@ fun RemoteScreen(
         }
     }
 
+    if (showVoiceDialog) {
+        val voiceMatches = remember(libraryVideos, voiceQueryText) {
+            if (voiceQueryText.isBlank()) emptyList()
+            else MediaSearchMatcher.search(libraryVideos, voiceQueryText)
+        }
+        AlertDialog(
+            onDismissRequest = {
+                voiceHelper.resetState()
+                showVoiceDialog = false
+            },
+            containerColor = SurfaceCard,
+            title = { Text("Voice Search") },
+            text = {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    if (micPermissionDenied && !PermissionManager.hasRecordAudioPermission(context)) {
+                        Text(
+                            text = "Microphone permission is required for voice search.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                        TextButton(
+                            onClick = {
+                                context.startActivity(PermissionManager.createAppSettingsIntent(context))
+                            }
+                        ) {
+                            Text("Open Settings", color = IconPurple)
+                        }
+                    } else {
+                        when (val vs = voiceState) {
+                            is VoiceSearchState.Listening -> {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Icon(Icons.Default.Mic, contentDescription = null, tint = IconPurple)
+                                    Text(
+                                        text = vs.partialText.ifBlank { "Listening... Speak video title" },
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = Color.White
+                                    )
+                                }
+                            }
+                            is VoiceSearchState.Error -> {
+                                Text(
+                                    text = vs.message,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.error
+                                )
+                            }
+                            else -> Unit
+                        }
+
+                        if (voiceQueryText.isNotBlank()) {
+                            Text(
+                                text = "Heard: \"$voiceQueryText\"",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = StatusGreen
+                            )
+                            if (voiceMatches.isEmpty()) {
+                                Text(
+                                    text = if (libraryVideos.isEmpty()) {
+                                        "No local videos scanned yet. Open Videos to grant library access or pick files."
+                                    } else {
+                                        "No matching videos found for \"$voiceQueryText\"."
+                                    },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = TextMuted
+                                )
+                            } else {
+                                LazyColumn(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(minOf(200, voiceMatches.size * 56).dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    items(voiceMatches, key = { it.uri.toString() }) { media ->
+                                        RemoteSearchResultRow(
+                                            media = media,
+                                            onPlay = {
+                                                voiceHelper.resetState()
+                                                showVoiceDialog = false
+                                                onPlayMedia(media)
+                                            },
+                                            onCast = {
+                                                voiceHelper.resetState()
+                                                showVoiceDialog = false
+                                                onCastMedia(media)
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (voiceQueryText.isNotBlank() && isLgPaired) {
+                        TextButton(
+                            onClick = {
+                                viewModel.sendKeyboardText(voiceQueryText)
+                                voiceHelper.resetState()
+                                showVoiceDialog = false
+                            }
+                        ) {
+                            Text("Send to TV", color = MirrorBlue)
+                        }
+                    }
+                    TextButton(
+                        onClick = {
+                            if (PermissionManager.hasRecordAudioPermission(context)) {
+                                startVoiceRecognition()
+                            } else {
+                                micPermLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                            }
+                        }
+                    ) {
+                        Text(
+                            text = if (voiceState is VoiceSearchState.Listening) "Restart Mic" else "Speak Again",
+                            color = IconPurple
+                        )
+                    }
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        voiceHelper.resetState()
+                        showVoiceDialog = false
+                    }
+                ) {
+                    Text("Close")
+                }
+            }
+        )
+    }
+
     if (showKeyboardDialog) {
+        LaunchedEffect(showKeyboardDialog) {
+            if (PermissionManager.hasVideoLibraryPermission(context)) {
+                onRefreshVideoLibrary()
+            }
+        }
+        val textMatches = remember(libraryVideos, keyboardText) {
+            if (keyboardText.isBlank()) emptyList()
+            else MediaSearchMatcher.search(libraryVideos, keyboardText)
+        }
         AlertDialog(
             onDismissRequest = { showKeyboardDialog = false },
             containerColor = SurfaceCard,
-            title = { Text("TV Text Input") },
+            modifier = Modifier.imePadding(),
+            title = { Text("Search Videos & TV Input") },
             text = {
-                OutlinedTextField(
-                    value = keyboardText,
-                    onValueChange = { keyboardText = it },
-                    placeholder = { Text("Type text to send to TV...") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedTextField(
+                        value = keyboardText,
+                        onValueChange = { keyboardText = it },
+                        placeholder = { Text("Search filename/format or type for TV...") },
+                        singleLine = true,
+                        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                        trailingIcon = {
+                            if (keyboardText.isNotEmpty()) {
+                                IconButton(onClick = { keyboardText = "" }) {
+                                    Icon(Icons.Default.Close, contentDescription = "Clear")
+                                }
+                            }
+                        },
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                        keyboardActions = KeyboardActions(
+                            onSearch = {
+                                val first = textMatches.firstOrNull()
+                                if (first != null) {
+                                    showKeyboardDialog = false
+                                    onPlayMedia(first)
+                                } else if (isLgPaired && keyboardText.isNotBlank()) {
+                                    viewModel.sendKeyboardText(keyboardText)
+                                    keyboardText = ""
+                                    showKeyboardDialog = false
+                                }
+                            }
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    if (keyboardText.isNotBlank()) {
+                        if (textMatches.isEmpty()) {
+                            Text(
+                                text = "No matching local videos for \"$keyboardText\".",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = TextMuted
+                            )
+                        } else {
+                            LazyColumn(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(minOf(200, textMatches.size * 56).dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                items(textMatches, key = { it.uri.toString() }) { media ->
+                                    RemoteSearchResultRow(
+                                        media = media,
+                                        onPlay = {
+                                            showKeyboardDialog = false
+                                            onPlayMedia(media)
+                                        },
+                                        onCast = {
+                                            showKeyboardDialog = false
+                                            onCastMedia(media)
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
             },
             confirmButton = {
                 TextButton(
+                    enabled = keyboardText.isNotBlank(),
                     onClick = {
                         viewModel.sendKeyboardText(keyboardText)
                         keyboardText = ""
                         showKeyboardDialog = false
                     }
                 ) {
-                    Text("Send", color = RemoteRed)
+                    Text("Send to TV", color = RemoteRed)
                 }
             },
             dismissButton = {
@@ -587,6 +866,69 @@ fun RemoteScreen(
                 }
             }
         )
+    }
+}
+
+@Composable
+private fun RemoteSearchResultRow(
+    media: MediaItem,
+    onPlay: () -> Unit,
+    onCast: () -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(10.dp),
+        color = SurfaceElevated,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onPlay)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = media.displayName,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.White,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = media.extension.ifBlank { media.mimeType.substringAfter('/') }.uppercase(),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = TextMuted
+                )
+            }
+            var rowMenuExpanded by remember { mutableStateOf(false) }
+            IconButton(onClick = onPlay, modifier = Modifier.size(36.dp)) {
+                Icon(Icons.Default.PlayArrow, contentDescription = "Play", tint = StatusGreen)
+            }
+            Box {
+                IconButton(onClick = { rowMenuExpanded = true }, modifier = Modifier.size(36.dp)) {
+                    Icon(Icons.Default.MoreVert, contentDescription = "More actions", tint = TextMuted)
+                }
+                DropdownMenu(
+                    expanded = rowMenuExpanded,
+                    onDismissRequest = { rowMenuExpanded = false }
+                ) {
+                    DropdownMenuItem(
+                        text = { Text("Play on phone") },
+                        onClick = {
+                            rowMenuExpanded = false
+                            onPlay()
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Stream to TV") },
+                        onClick = {
+                            rowMenuExpanded = false
+                            onCast()
+                        }
+                    )
+                }
+            }
+        }
     }
 }
 

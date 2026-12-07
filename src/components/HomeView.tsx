@@ -4,12 +4,10 @@ import {
   History,
   Image as ImageIcon,
   Music,
-  Settings,
   Tv,
   Video,
   ShieldCheck,
 } from 'lucide-react';
-import { ShreeCastLogo } from './ShreeCastLogo';
 import {
   type CastDevice,
   type CastingHistoryEntry,
@@ -23,7 +21,6 @@ interface HomeViewProps {
   castingHistory: CastingHistoryEntry[];
   activeMedia: MediaItem | null;
   onOpenConnect: () => void;
-  onOpenSettings: () => void;
   onOpenVideoPicker: () => void;
   onOpenPhotoPicker: () => void;
   onOpenAudioPicker: () => void;
@@ -37,7 +34,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
   castingHistory,
   activeMedia,
   onOpenConnect,
-  onOpenSettings,
   onOpenVideoPicker,
   onOpenPhotoPicker,
   onOpenAudioPicker,
@@ -80,71 +76,28 @@ export const HomeView: React.FC<HomeViewProps> = ({
         }}
       />
 
-      {/* Header */}
-      <header className="flex items-center justify-between px-5 h-14 shrink-0">
-        <div className="flex items-center gap-2.5">
-          <ShreeCastLogo className="w-9 h-9 shrink-0" />
-          <span className="font-display text-xl font-extrabold text-[#2962FF] tracking-tight">
-            ShreeCast
-          </span>
-        </div>
-
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
-            onClick={onOpenConnect}
-            aria-label="Connect or switch TV"
-            className="w-11 h-11 flex items-center justify-center rounded-xl hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
-          >
-            <Tv
-              className={`w-5 h-5 ${
-                connectedDevice ? 'text-[#00BFA5]' : 'text-[#151B35] dark:text-[#F3F6FC]'
-              }`}
-            />
-          </button>
-          <button
-            type="button"
-            onClick={onOpenSettings}
-            aria-label="Open Settings"
-            className="w-11 h-11 flex items-center justify-center rounded-xl hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
-          >
-            <Settings className="w-5 h-5" />
-          </button>
-        </div>
-      </header>
-
       {/* Scrollable Content */}
-      <div className="flex-1 overflow-y-auto px-5 pb-6 space-y-5">
+      <div className="flex-1 overflow-y-auto px-5 pt-2 pb-6 space-y-5">
         {/* Connection Status Card */}
-        <section className="bg-white dark:bg-[#161D35] rounded-2xl border border-[#E7EAF2] dark:border-[#27314F] shadow-sm p-4 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <span
-              className={`w-3 h-3 rounded-full shrink-0 ${
-                connectedDevice ? 'bg-[#00BFA5]' : 'bg-[#737B91]/40'
-              }`}
-              aria-hidden="true"
-            />
-            <div className="min-w-0">
-              <div className="text-sm font-bold truncate">
-                {connectedDevice
-                  ? `Connected to ${connectedDevice.friendlyName}`
-                  : 'No Device Connected'}
-              </div>
-              <div className="text-xs text-[#737B91] dark:text-[#9BA5C2] truncate">
-                {connectedDevice
-                  ? `${connectedDevice.ipAddress} · DLNA Ready`
-                  : 'Connect your TV to start casting.'}
-              </div>
+        <section className="bg-white dark:bg-[#161D35] rounded-2xl border border-[#E7EAF2] dark:border-[#27314F] shadow-sm p-4 flex items-center gap-3">
+          <span
+            className={`w-3 h-3 rounded-full shrink-0 ${
+              connectedDevice ? 'bg-[#00BFA5]' : 'bg-[#737B91]/40'
+            }`}
+            aria-hidden="true"
+          />
+          <div className="min-w-0 flex-1">
+            <div className="text-sm font-bold truncate">
+              {connectedDevice
+                ? `Connected to ${connectedDevice.friendlyName}`
+                : 'No Device Connected'}
+            </div>
+            <div className="text-xs text-[#737B91] dark:text-[#9BA5C2] truncate">
+              {connectedDevice
+                ? `${connectedDevice.ipAddress} · DLNA Ready`
+                : 'Connect your TV to start casting.'}
             </div>
           </div>
-
-          <button
-            type="button"
-            onClick={onOpenConnect}
-            className="shrink-0 min-h-[40px] px-3 rounded-xl border border-[#2962FF]/40 text-[#2962FF] text-xs font-semibold hover:bg-[#2962FF]/8 transition-colors whitespace-nowrap"
-          >
-            {connectedDevice ? 'Switch' : 'Connect'}
-          </button>
         </section>
 
         {/* Active Casting Banner */}

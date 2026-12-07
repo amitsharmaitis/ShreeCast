@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Cast, Gamepad2, Settings } from 'lucide-react';
+import { Cast, Gamepad2, Home, Settings } from 'lucide-react';
 import { ConnectDeviceView } from './components/ConnectDeviceView';
 import { HomeView } from './components/HomeView';
 import { MediaPickerView } from './components/MediaPickerView';
@@ -609,6 +609,45 @@ export default function App() {
         {/* Mobile App Viewport */}
         <div className="lg:col-span-5 xl:col-span-4 flex justify-center">
           <div className="w-full lg:max-w-[400px] h-[100dvh] lg:h-[760px] bg-[#F7F8FC] dark:bg-[#0E1324] lg:rounded-[28px] lg:border lg:border-[#E7EAF2] lg:dark:border-[#27314F] lg:shadow-lg overflow-hidden flex flex-col">
+            {showBottomTabs && (
+              <header className="flex items-center justify-between px-5 h-14 shrink-0 bg-[#F7F8FC] dark:bg-[#0E1324]">
+                <button
+                  type="button"
+                  onClick={() => setRoute('home')}
+                  className="flex items-center gap-2.5 text-left"
+                >
+                  <ShreeCastLogo className="w-8 h-8 shrink-0" />
+                  <span className="font-display text-xl font-extrabold text-[#2962FF] tracking-tight">
+                    ShreeCast
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRoute('connect');
+                    runDiscoveryScan();
+                  }}
+                  aria-label="Connect or switch TV"
+                  className="relative w-11 h-11 flex items-center justify-center rounded-xl hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
+                >
+                  <Cast
+                    className={`w-5 h-5 ${
+                      connectedDevice
+                        ? 'text-[#00BFA5]'
+                        : 'text-[#151B35] dark:text-[#F3F6FC]'
+                    }`}
+                  />
+                  {connectedDevice && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-[#00BFA5]"
+                    />
+                  )}
+                </button>
+              </header>
+            )}
+
             <div className="flex-1 min-h-0 overflow-hidden">
               {route === 'connect' && (
                 <ConnectDeviceView
@@ -638,7 +677,6 @@ export default function App() {
                     setRoute('connect');
                     runDiscoveryScan();
                   }}
-                  onOpenSettings={() => setRoute('settings')}
                   onOpenVideoPicker={() => setRoute('picker_video')}
                   onOpenPhotoPicker={() => setRoute('picker_photo')}
                   onOpenAudioPicker={() => setRoute('picker_audio')}
@@ -735,10 +773,6 @@ export default function App() {
                   hasActiveCast={Boolean(activeMediaUrl)}
                   playback={playback}
                   onBack={() => setRoute('home')}
-                  onOpenConnect={() => {
-                    setRoute('connect');
-                    runDiscoveryScan();
-                  }}
                   onTogglePlayPause={() => {
                     const next =
                       playback.transportState === 'PLAYING'
@@ -786,7 +820,6 @@ export default function App() {
                   autoReconnect={autoReconnect}
                   discoveryTimeoutSec={discoveryTimeoutSec}
                   savedDevice={savedDevice}
-                  onBack={() => setRoute('home')}
                   onToggleTheme={setIsDark}
                   onToggleAutoReconnect={setAutoReconnect}
                   onChangeDiscoveryTimeout={setDiscoveryTimeoutSec}
@@ -844,7 +877,7 @@ export default function App() {
                       : 'text-[#737B91] dark:text-[#9BA5C2]'
                   }`}
                 >
-                  <Cast className="w-5 h-5" />
+                  <Home className="w-5 h-5" />
                   <span>Home</span>
                 </button>
                 <button

@@ -3,7 +3,6 @@ package com.shreecast.app.ui.screens
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -22,28 +21,24 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddPhotoAlternate
 import androidx.compose.material.icons.filled.BurstMode
 import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.filled.Cast
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.PhotoLibrary
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Smartphone
+import androidx.compose.material.icons.filled.ScreenShare
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -80,7 +75,6 @@ import com.shreecast.app.ui.theme.MirrorBlueBright
 import com.shreecast.app.ui.theme.MirrorBlueMid
 import com.shreecast.app.ui.theme.StatusGreen
 import com.shreecast.app.ui.theme.SurfaceCard
-import com.shreecast.app.ui.theme.TextDim
 import com.shreecast.app.viewmodel.HomeViewModel
 import java.text.DateFormat
 import java.util.Date
@@ -89,15 +83,13 @@ import java.util.Date
 fun HomeScreen(
     viewModel: HomeViewModel,
     onOpenConnectDevice: () -> Unit,
-    onOpenRemote: () -> Unit,
     onOpenVideoPickerPreview: () -> Unit,
     onOpenPhotoPickerPreview: (slideshowMode: Boolean) -> Unit,
     onOpenScreenMirror: () -> Unit,
     onOpenCameraCast: () -> Unit,
     onOpenOnlineImages: () -> Unit,
     onOpenWebCasting: () -> Unit,
-    onOpenCasting: () -> Unit,
-    onOpenSettings: () -> Unit
+    onOpenCasting: () -> Unit
 ) {
     val connectedDevice by viewModel.connectedDevice.collectAsStateWithLifecycle()
     val recentDevices by viewModel.recentDevices.collectAsStateWithLifecycle()
@@ -105,14 +97,6 @@ fun HomeScreen(
     val activeSession by viewModel.activeSession.collectAsStateWithLifecycle()
     val isResolvingMedia by viewModel.isResolvingMedia.collectAsStateWithLifecycle()
     val pickerMessage by viewModel.pickerMessage.collectAsStateWithLifecycle()
-
-    val videoPickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickVisualMedia()
-    ) { uri ->
-        if (uri != null) {
-            viewModel.onMediaUrisPicked(listOf(uri), MediaType.VIDEO, onOpenVideoPickerPreview)
-        }
-    }
 
     val photoPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickMultipleVisualMedia(maxItems = 20)
@@ -157,80 +141,6 @@ fun HomeScreen(
                 .padding(horizontal = 16.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Top Connection Status Bar matching HomeDashboard reference
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Surface(
-                    onClick = onOpenSettings,
-                    shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                    modifier = Modifier.size(48.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Default.Settings,
-                            contentDescription = "Settings",
-                            tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-
-                Surface(
-                    onClick = onOpenConnectDevice,
-                    shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(48.dp)
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(horizontal = 16.dp),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(8.dp)
-                                .clip(CircleShape)
-                                .background(if (connectedDevice != null) StatusGreen else TextDim)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = connectedDevice?.friendlyName ?: "Connect TV",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-
-                Surface(
-                    onClick = onOpenRemote,
-                    shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                    modifier = Modifier.size(48.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Default.Smartphone,
-                            contentDescription = "Open TV Remote",
-                            tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-            }
-
             // Hero Title matching reference
             Text(
                 text = "Stream anything In High Quality",
@@ -304,7 +214,7 @@ fun HomeScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Cast,
+                            imageVector = Icons.Default.ScreenShare,
                             contentDescription = null,
                             tint = Color.White,
                             modifier = Modifier.size(28.dp)
@@ -339,18 +249,14 @@ fun HomeScreen(
                     )
                     DashboardGradientCard(
                         title = "Videos",
-                        subtitle = "Stream your videos wirelessly to TV.",
+                        subtitle = "Play & cast MKV, MP4, AVI, MOV, WMV, TS.",
                         icon = Icons.Default.Movie,
                         fromColor = GradVideosFrom,
                         toColor = GradVideosTo,
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight(),
-                        onClick = {
-                            videoPickerLauncher.launch(
-                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly)
-                            )
-                        }
+                        onClick = onOpenVideoPickerPreview
                     )
                 }
 

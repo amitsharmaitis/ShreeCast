@@ -1,7 +1,12 @@
 package com.shreecast.app.ui.screens
 
+import android.Manifest
+import android.app.Activity
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.speech.RecognizerIntent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -16,6 +21,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -28,8 +34,9 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Cast
+import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -43,6 +50,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -54,15 +62,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.shreecast.app.core.permissions.PermissionManager
+import com.shreecast.app.core.speech.VoiceSearchHelper
+import com.shreecast.app.core.speech.VoiceSearchState
 import com.shreecast.app.domain.model.MediaType
 import com.shreecast.app.ui.components.ShreeCard
 import com.shreecast.app.ui.components.ShreePrimaryButton
 import com.shreecast.app.ui.theme.GradOnlineFrom
+import com.shreecast.app.ui.theme.IconPurple
 import com.shreecast.app.ui.theme.MirrorBlue
+import com.shreecast.app.ui.theme.RemoteRed
 import com.shreecast.app.ui.theme.SurfaceElevated
 import com.shreecast.app.ui.theme.TextMuted
 import com.shreecast.app.viewmodel.HomeViewModel
@@ -89,7 +103,9 @@ fun OnlineImagesScreen(
     onCastStarted: () -> Unit,
     onRequireDeviceConnection: () -> Unit
 ) {
+    val context = LocalContext.current
     val isStartingCast by viewModel.isStartingCast.collectAsStateWithLifecycle()
+    val connectedDevice by viewModel.connectedDevice.collectAsStateWithLifecycle()
     val homeError by viewModel.homeError.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
 
@@ -101,6 +117,10 @@ fun OnlineImagesScreen(
     val thumbLru = remember {
         object : android.util.LruCache<String, Bitmap>(24) {}
     }
+
+    val voiceHelper = remember(context) { VoiceSearchHelper(context) }
+    val voiceState by voiceHelper.state.collectAsStateWithLifecycle()
+    DisposableEffect(voiceHelper) { onDispose { voiceHelper.destroy() } }
 
     fun runSearch(searchTerm: String) {
         val clean = searchTerm.trim()
@@ -123,11 +143,53 @@ fun OnlineImagesScreen(
         }
     }
 
+    val speechFallbackLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) { res ->
+        if (res.resultCode == Activity.RESULT_OK) {
+            val spoken = res.data
+                ?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+                ?.firstOrNull { it.isNotBlank() }
+                ?.trim()
+            if (!spoken.isNullOrEmpty()) {
+                query = spoken
+                runSearch(spoken)
+            }
+        }
+    }
+
+    fun startOnlineVoiceSearch() {
+        searchError = null
+        if (voiceHelper.isInlineRecognitionAvailable()) {
+            voiceHelper.startListening { spoken ->
+                query = spoken
+                runSearch(spoken)
+            }
+        } else {
+            runCatching {
+                speechFallbackLauncher.launch(VoiceSearchHelper.createFallbackRecognizerIntent("Speak image search topic"))
+            }.onFailure {
+                searchError = "Speech recognition service unavailable on this device."
+            }
+        }
+    }
+
+    val micPermLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) startOnlineVoiceSearch()
+        else searchError = "Microphone permission is required for voice search."
+    }
+
     LaunchedEffect(Unit) {
         runSearch(query)
     }
 
     fun castOnlineImage(item: OnlineImageItem) {
+        if (connectedDevice == null) {
+            onRequireDeviceConnection()
+            return
+        }
         scope.launch {
             val bytes = withContext(Dispatchers.IO) {
                 downloadImageBytes(item.fullUrl)
@@ -164,6 +226,7 @@ fun OnlineImagesScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
+                .imePadding()
                 .padding(horizontal = 20.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -187,8 +250,27 @@ fun OnlineImagesScreen(
                 singleLine = true,
                 label = { Text("Search Wikimedia Commons") },
                 trailingIcon = {
-                    IconButton(onClick = { runSearch(query) }) {
-                        Icon(Icons.Default.Search, contentDescription = "Search")
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(
+                            onClick = {
+                                if (voiceState is VoiceSearchState.Listening) {
+                                    voiceHelper.stopListening()
+                                } else if (PermissionManager.hasRecordAudioPermission(context)) {
+                                    startOnlineVoiceSearch()
+                                } else {
+                                    micPermLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                                }
+                            }
+                        ) {
+                            Icon(
+                                imageVector = if (voiceState is VoiceSearchState.Listening) Icons.Default.Stop else Icons.Default.Mic,
+                                contentDescription = "Voice search",
+                                tint = if (voiceState is VoiceSearchState.Listening) RemoteRed else IconPurple
+                            )
+                        }
+                        IconButton(onClick = { runSearch(query) }) {
+                            Icon(Icons.Default.Search, contentDescription = "Search")
+                        }
                     }
                 },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -328,13 +410,6 @@ fun OnlineImagesScreen(
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.weight(1f)
-                                )
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Icon(
-                                    imageVector = Icons.Default.Cast,
-                                    contentDescription = "Cast",
-                                    tint = MirrorBlue,
-                                    modifier = Modifier.size(16.dp)
                                 )
                             }
                         }

@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import {
-  ArrowLeft,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -14,7 +13,6 @@ import {
   Power,
   Rewind,
   Square,
-  Tv,
   Volume2,
   VolumeX,
 } from 'lucide-react';
@@ -25,7 +23,6 @@ interface RemoteViewProps {
   hasActiveCast: boolean;
   playback: PlaybackState;
   onBack: () => void;
-  onOpenConnect: () => void;
   onTogglePlayPause: () => void;
   onSeekRelative: (deltaMs: number) => void;
   onStop: () => void;
@@ -38,7 +35,6 @@ export const RemoteView: React.FC<RemoteViewProps> = ({
   hasActiveCast,
   playback,
   onBack,
-  onOpenConnect,
   onTogglePlayPause,
   onSeekRelative,
   onStop,
@@ -69,42 +65,18 @@ export const RemoteView: React.FC<RemoteViewProps> = ({
 
   return (
     <div className="flex flex-col h-full bg-[#F7F8FC] dark:bg-[#0E1324] text-[#151B35] dark:text-[#F3F6FC]">
-      {/* Top Bar */}
-      <div className="flex items-center justify-between px-4 h-14 shrink-0">
-        <button
-          type="button"
-          onClick={onBack}
-          aria-label="Back to Home"
-          className="w-11 h-11 flex items-center justify-center rounded-xl hover:bg-black/5 dark:hover:bg-white/10"
+      {/* Remote Status Title */}
+      <div className="px-5 pt-1 pb-2 text-center shrink-0">
+        <h1 className="text-base font-bold">Remote</h1>
+        <div
+          className={`text-[11px] font-medium truncate ${
+            connectedDevice
+              ? 'text-[#00BFA5]'
+              : 'text-[#737B91] dark:text-[#9BA5C2]'
+          }`}
         >
-          <ArrowLeft className="w-5 h-5" />
-        </button>
-
-        <div className="text-center min-w-0">
-          <h1 className="text-base font-bold">Remote</h1>
-          <div
-            className={`text-[11px] font-medium truncate ${
-              connectedDevice
-                ? 'text-[#00BFA5]'
-                : 'text-[#737B91] dark:text-[#9BA5C2]'
-            }`}
-          >
-            {connectedDevice?.friendlyName ?? 'Not Connected'}
-          </div>
+          {connectedDevice?.friendlyName ?? 'Not Connected'}
         </div>
-
-        <button
-          type="button"
-          onClick={onOpenConnect}
-          aria-label="Switch connected TV"
-          className="w-11 h-11 flex items-center justify-center rounded-xl hover:bg-black/5 dark:hover:bg-white/10"
-        >
-          <Tv
-            className={`w-5 h-5 ${
-              connectedDevice ? 'text-[#00BFA5]' : 'text-[#737B91]'
-            }`}
-          />
-        </button>
       </div>
 
       {/* Scrollable Remote Surface */}

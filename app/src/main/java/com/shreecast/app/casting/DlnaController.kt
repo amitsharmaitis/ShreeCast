@@ -349,7 +349,19 @@ class DlnaController(
         }
         val escapedTitle = escapeXml(media.displayName)
         val escapedUrl = escapeXml(mediaUrl)
-        val durationAttr = if (media.durationMs > 0L) " duration=\"${formatDlnaTime(media.durationMs)}\"" else ""
+        val isLiveStream = media.sizeBytes <= 0L
+        val durationAttr = if (!isLiveStream && media.durationMs > 0L) {
+            " duration=\"${formatDlnaTime(media.durationMs)}\""
+        } else {
+            ""
+        }
+        val sizeAttr = if (!isLiveStream) " size=\"${media.sizeBytes}\"" else ""
+        val protocolFeatures = if (isLiveStream) {
+            "DLNA.ORG_OP=00;DLNA.ORG_CI=0;DLNA.ORG_FLAGS=01700000000000000000000000000000"
+        } else {
+            "DLNA.ORG_OP=01;DLNA.ORG_CI=0"
+        }
+        val protocolMime = dlnaProtocolMime(media)
 
         return """
             <DIDL-Lite xmlns="urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/"
@@ -358,10 +370,22 @@ class DlnaController(
                 <item id="${escapeXml(media.id)}" parentID="0" restricted="1">
                     <dc:title>$escapedTitle</dc:title>
                     <upnp:class>$upnpClass</upnp:class>
-                    <res protocolInfo="http-get:*:${media.mimeType}:DLNA.ORG_OP=01;DLNA.ORG_CI=0" size="${media.sizeBytes}"$durationAttr>$escapedUrl</res>
+                    <res protocolInfo="http-get:*:$protocolMime:$protocolFeatures"$sizeAttr$durationAttr>$escapedUrl</res>
                 </item>
             </DIDL-Lite>
         """.trimIndent()
+    }
+
+    private fun dlnaProtocolMime(media: MediaItem): String {
+        return when (media.mimeType.lowercase(Locale.US)) {
+            "video/mkv", "video/matroska", "application/x-matroska" -> "video/x-matroska"
+            "video/avi", "video/msvideo", "video/vnd.avi" -> "video/x-msvideo"
+            "video/wmv" -> "video/x-ms-wmv"
+            "video/flv", "video/x-flash-video" -> "video/x-flv"
+            "video/ts", "application/mp2t" -> "video/mp2t"
+            "application/vnd.apple.mpegurl", "application/x-mpegurl" -> "application/vnd.apple.mpegurl"
+            else -> media.mimeType
+        }
     }
 
     private fun escapeXml(raw: String): String = raw

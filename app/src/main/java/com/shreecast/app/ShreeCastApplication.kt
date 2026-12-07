@@ -32,7 +32,8 @@ class AppContainer(application: Application) {
 
     private val mediaStreamHandler = MediaStreamHandler(application.contentResolver)
     val localMediaHttpServer = LocalMediaHttpServer(localIpProvider, mediaStreamHandler)
-    val castManager = CastManager(dlnaController, localMediaHttpServer, dataStoreManager)
+    val videoTranscoder = VideoTranscoder(application.applicationContext)
+    val castManager = CastManager(dlnaController, localMediaHttpServer, dataStoreManager, videoTranscoder)
 
     val deviceRepository: DeviceRepository = DeviceRepositoryImpl(
         discoveryService = deviceDiscoveryService,

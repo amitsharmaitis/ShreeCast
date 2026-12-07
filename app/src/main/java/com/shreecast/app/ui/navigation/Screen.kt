@@ -5,6 +5,7 @@ sealed class Screen(val route: String) {
     data object Home : Screen("home")
     data object Remote : Screen("remote")
     data object VideoPicker : Screen("video_picker")
+    data object LocalVideoPlayer : Screen("local_video_player")
     data object PhotoPicker : Screen("photo_picker")
     data object Casting : Screen("casting")
     data object Settings : Screen("settings")
